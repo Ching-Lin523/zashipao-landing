@@ -1,4 +1,5 @@
 'use client';
+import { TaskCompletionNotice } from './TaskCompletionNotice';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { browserAuth } from '@/lib/supabase/browser';
@@ -53,7 +54,8 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
       ++generation.current; setRoom(null); setRetry(value => value + 1);
     });
     window.addEventListener('focus', refresh);
-    return () => { active = false; ++generation.current; clearInterval(poll); clearInterval(clock); subscription.unsubscribe(); window.removeEventListener('focus', refresh); };
+    window.addEventListener('zashipao-cloud-tasks-updated', refresh);
+    return () => { active = false; ++generation.current; clearInterval(poll); clearInterval(clock); subscription.unsubscribe(); window.removeEventListener('focus', refresh); window.removeEventListener('zashipao-cloud-tasks-updated', refresh); };
   }, [sessionId, retry]);
   return <main className="room-page min-h-screen bg-[#F1EEE6] px-3 py-5 sm:px-[4%] sm:py-8"><div className="room-page-inner mx-auto max-w-[1400px]">
     <Logo /><Link href="/my-sessions" className="my-6 block text-sm text-muted">← 返回已預約場次</Link>
@@ -66,6 +68,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
         timer={`${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2,'0')}`}
         video={<><SessionVideo key={sessionId} sessionId={sessionId} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
       >
+        <TaskCompletionNotice />
         <RoomTaskProgress completed={room.tasks.filter(task => task.completed).length} total={room.tasks.length} />
         <p className="mb-4 text-xs leading-6 text-muted">各自專心，一件件慢慢完成。勾選後會同步到你的待辦清單。</p>
         <div className="grid gap-3">{room.tasks.map(task => <label key={task.id} className="flex items-start gap-3 rounded-xl border border-border bg-white p-3">

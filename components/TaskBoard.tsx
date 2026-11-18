@@ -85,7 +85,6 @@ export function TaskBoard() {
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  const [undoIds, setUndoIds] = useState<number[]>([]);
   useEffect(() => {
     if (!undoIds.length) return;
     const timer = window.setTimeout(() => setUndoIds([]), 8000);
@@ -371,7 +370,7 @@ export function TaskBoard() {
             <button type="button" className="rounded-lg bg-forest px-4 py-2 text-sm font-bold text-white" onClick={async () => {
               const ids = bookingIds.filter(id => unfinishedTasks.some(t => t.id === id));
               if (!await setTasks(current => current.map(task => ids.includes(task.id) ? { ...task, completed: true } : task))) return;
-              setUndoIds(ids); setBookingIds([]);
+              setBookingIds([]);
             }}>標記完成</button>
             <button type="button" className="rounded-lg bg-terracotta px-4 py-2 text-sm font-bold text-ink" onClick={() => {
               const ids = bookingIds.filter(id => unfinishedTasks.some(t => t.id === id));
@@ -380,13 +379,6 @@ export function TaskBoard() {
             <button type="button" className="px-3 py-2 text-sm text-muted" onClick={() => setBookingIds([])}>取消選取</button>
           </div>
         ) : null}
-        {undoIds.length > 0 ? <div role="status" className="fixed bottom-28 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-xl bg-ink px-5 py-3 text-sm text-white">
-          已完成 {undoIds.length} 件
-          <button type="button" className="font-bold underline" onClick={async () => {
-            if (!await setTasks(current => current.map(task => undoIds.includes(task.id) ? { ...task, completed: false } : task))) return;
-            setUndoIds([]);
-          }}>復原</button>
-        </div> : null}
         <p className="mb-3 text-sm text-muted">勾選事項後，可批次標記完成或選擇場次。拖曳左側把手調整順序。</p>
         <p role="status" className="sr-only">{sortNotice}</p>
         <section className="overflow-hidden rounded-lg border border-border bg-paper">

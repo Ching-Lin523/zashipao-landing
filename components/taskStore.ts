@@ -8,6 +8,7 @@ export type Task = {
   firstNoticed: string;
   archived?: boolean;
   completed?: boolean;
+  completedAt?: string;
   priority?: boolean;
   note?: string;
   order?: number;

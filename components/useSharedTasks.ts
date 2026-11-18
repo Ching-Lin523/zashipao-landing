@@ -17,7 +17,7 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 const columns = '*';
 function fromRow(row: Record<string, unknown>): Task {
   return { weeklyGoalId: row.weekly_goal_id ? String(row.weekly_goal_id) : undefined, occurrenceWeek: row.occurrence_week ? String(row.occurrence_week) : undefined, occurrenceNumber: row.occurrence_number ? Number(row.occurrence_number) : undefined, id: Number(row.id), title: String(row.title), deadline: row.deadline ? String(row.deadline) : '',
-    firstNoticed: String(row.first_noticed), completed: Boolean(row.completed), archived: Boolean(row.archived),
+    completedAt: row.completed_at ? String(row.completed_at) : undefined, firstNoticed: String(row.first_noticed), completed: Boolean(row.completed), archived: Boolean(row.archived),
     priority: Boolean(row.priority), note: row.note ? String(row.note) : undefined,
     order: typeof row.sort_order === 'number' ? row.sort_order : undefined };
 }
@@ -88,6 +88,7 @@ async function updateTasks(update: SetStateAction<Task[]>): Promise<boolean> {
     }
     if (token !== generation) return false;
     publish({ tasks: next, saving: false });
+    window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));
     return true;
   } catch {
     if (token === generation) publish({ saving: false, error: '儲存未確認成功。請重新載入雲端資料確認後，再重試操作。' });
