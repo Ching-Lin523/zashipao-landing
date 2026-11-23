@@ -11,18 +11,18 @@ import '@livekit/components-styles';
 import type { VideoCaptureOptions } from 'livekit-client';
 import { videoRequest } from '@/lib/videoRequest';
 
-function VideoTiles() {
+function VideoTiles({ hostId }: { hostId?: string | null }) {
   const { cameraTrack } = useLocalParticipant();
   const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }]);
   const state = useConnectionState();
   return <>
     <p role="status" className="mb-3 text-sm">{state === 'connected' ? `影音已連線 · ${tracks.length} 人` : state === 'reconnecting' ? '影音重新連線中…' : '影音連線中…'}</p>
-    <div className={`room-tile-grid grid gap-3 ${tracks.length <= 1 ? 'grid-cols-1' : 'grid-cols-2 max-[480px]:grid-cols-1'}`}>{tracks.map(track => <ParticipantTile key={track.participant.identity} trackRef={track} className="aspect-video overflow-hidden rounded-xl border border-white/15" />)}</div>
+    <div className={`room-tile-grid grid gap-3 ${tracks.length <= 1 ? 'grid-cols-1' : 'grid-cols-2 max-[480px]:grid-cols-1'}`}>{tracks.map(track => <div key={track.participant.identity} className="relative min-w-0"><ParticipantTile trackRef={track} className="h-full w-full aspect-video overflow-hidden rounded-xl border border-white/15" />{hostId === track.participant.identity ? <span className="absolute left-2 top-2 rounded-lg bg-ink px-2 py-1 text-xs text-paper" aria-label="主持人">♛ 主持人</span> : null}</div>)}</div>
     <div className="mt-4 flex flex-wrap gap-2"><TrackToggle source={Track.Source.Camera} showIcon>鏡頭</TrackToggle><TrackToggle source={Track.Source.Microphone} showIcon>麥克風</TrackToggle><StartAudio label="開啟播放聲音" /><BackgroundBlurControl track={cameraTrack?.track instanceof LocalVideoTrack ? cameraTrack.track : undefined} /></div>
     <RoomAudioRenderer />
   </>;
 }
-export function SessionVideo({ sessionId, saving = false }: { sessionId: string; saving?: boolean }) {
+export function SessionVideo({ sessionId, saving = false, hostId }: { sessionId: string; saving?: boolean; hostId?: string | null }) {
   const router = useRouter();
   const [credentials, setCredentials] = useState<{ token: string; serverUrl: string } | null>(null);
   const [capture, setCapture] = useState<boolean | VideoCaptureOptions>(false);
@@ -40,6 +40,7 @@ export function SessionVideo({ sessionId, saving = false }: { sessionId: string;
   }, [sessionId]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [attendanceUnavailable, setAttendanceUnavailable] = useState(false);
   const [room] = useState(() => new Room({ adaptiveStream: true, dynacast: true }));
   const request = useRef<AbortController | null>(null);
   const active = useRef(true);
@@ -55,7 +56,7 @@ export function SessionVideo({ sessionId, saving = false }: { sessionId: string;
     const controller = new AbortController();
     const check = async () => {
       if (checking) return; checking = true;
-      try { await videoRequest(sessionId, 'check', controller.signal); }
+      try { const result = await videoRequest(sessionId, 'check', controller.signal); if (!stopped) setAttendanceUnavailable(result.attendance === 'unavailable'); }
       catch { if (!stopped) { void room.disconnect(true); setCredentials(null); setError('無法確認場次資格，影音已中斷。請重新連線。'); } }
       finally { checking = false; }
     };
@@ -89,12 +90,13 @@ export function SessionVideo({ sessionId, saving = false }: { sessionId: string;
   return <section className="room-video min-w-0 text-white" aria-label="同場視訊">
     <h2 className="mb-2 font-bold">同場視訊</h2>
     <p className="mb-4 text-sm leading-6 text-white/70">鼓勵開著鏡頭，安靜陪伴彼此；不方便露臉也能參加。麥克風預設靜音。</p>
+    {attendanceUnavailable ? <p role="status" className="mb-3 text-sm text-white/80">參與時數暫時無法記錄；仍可繼續共做。</p> : null}
     {error ? <p role="alert" className="mb-3 rounded-xl border border-[#E7B59F]/40 p-3 text-sm text-[#FFD4C9]">{error}</p> : null}
     {credentials ? <div data-lk-theme="default" className="room-connection rounded-xl"><LiveKitRoom room={room} token={credentials.token} serverUrl={credentials.serverUrl} connect audio={false} video={capture}
       onDisconnected={() => { if (active.current) { setCredentials(null); setError('影音已離線。若在其他分頁連線，同帳號只會保留一個影音連線。'); } }}
       onError={() => setError('影音連線發生問題，請檢查網路後重新連線。')}
       onMediaDeviceFailure={() => setError('無法使用鏡頭或麥克風，請確認瀏覽器權限與裝置。仍可觀看其他人。')}>
-      <VideoTiles />
+      <VideoTiles hostId={hostId} />
       <RoomChat />
 
     </LiveKitRoom></div> : <div className="flex min-h-[240px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-white/25 bg-white/5 p-6 text-center">

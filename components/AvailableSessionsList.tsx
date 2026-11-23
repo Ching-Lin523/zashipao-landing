@@ -62,6 +62,7 @@ export function AvailableSessionsList({ sessions, tasks, failed }: {
             <article key={session.id} className="flex flex-wrap items-center justify-between gap-5 rounded-lg border border-border bg-paper p-6">
               <div>
                 <p className="text-sm text-muted">{formatSessionDate(session.starts_at, timeZone)}</p>
+                {session.guidance_version === 1 ? <p className="mt-2 text-sm text-forest">{session.room_kind === 'hosted' ? `♛ ${session.host_name || '夥伴'} 帶領` : '自主共做 · 系統引導'} · 共 55 分鐘（含交流）</p> : null}
                 <h2 className="mt-2 text-2xl font-black">{session.title}</h2>
                 <p className="mt-2 text-muted">{formatSessionTime(session.starts_at, timeZone)}–{formatSessionTime(session.ends_at, timeZone)} {timeZoneAbbreviation(timeZone, session.starts_at)}</p>
               </div>

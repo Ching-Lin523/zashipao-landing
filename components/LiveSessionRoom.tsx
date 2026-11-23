@@ -1,4 +1,6 @@
 'use client';
+import { RoomGuidance } from './RoomGuidance';
+import { roomPhase, roomPhaseLabels, type RoomKind } from '@/lib/roomGuidance';
 import { TaskCompletionNotice } from './TaskCompletionNotice';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -12,7 +14,7 @@ import dynamic from 'next/dynamic';
 const SessionVideo = dynamic(() => import('./SessionVideo').then(module => module.SessionVideo), { ssr: false });
 import { SessionResult } from './SessionResult';
 import { useTimeZone } from './TimeZoneProvider';
-type Room = { finished_at?: string | null; title: string; starts_at: string; ends_at: string; server_time: string; tasks: { id: number; title: string; completed: boolean }[] };
+type Room = { guidance_version?: number; room_kind?: RoomKind; host_id?: string | null; host_name?: string | null; finished_at?: string | null; title: string; starts_at: string; ends_at: string; server_time: string; tasks: { id: number; title: string; completed: boolean }[] };
 const messages: Record<string, string> = { AUTH_REQUIRED: '請先登入。', PARTICIPATION_ENDED: '你已結束本場，請重新載入查看成果。', BOOKING_REQUIRED: '你尚未預約這場活動。', SESSION_NOT_STARTED: '這場活動尚未開始，請先到等候區。', SESSION_ENDED: '場次已結束，不能再從房間修改待辦。', SESSION_CLOSED: '這場活動已停止開放。', SESSION_NOT_FOUND: '找不到這場活動。', INVALID_TASKS: '這件待辦已不在本場，請重新載入。' };
 export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
   const { timeZone } = useTimeZone();
@@ -57,6 +59,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
     window.addEventListener('zashipao-cloud-tasks-updated', refresh);
     return () => { active = false; ++generation.current; clearInterval(poll); clearInterval(clock); subscription.unsubscribe(); window.removeEventListener('focus', refresh); window.removeEventListener('zashipao-cloud-tasks-updated', refresh); };
   }, [sessionId, retry]);
+  const phase = room ? roomPhase(room.starts_at, Date.parse(room.ends_at) - remaining * 1000) : 'opening';
   return <main className="room-page min-h-screen bg-[#F1EEE6] px-3 py-5 sm:px-[4%] sm:py-8"><div className="room-page-inner mx-auto max-w-[1400px]">
     <Logo /><Link href="/my-sessions" className="my-6 block text-sm text-muted">← 返回已預約場次</Link>
     <section>
@@ -64,9 +67,11 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
       {error ? <div role="alert" className="my-4 text-terracotta">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>重新載入</button></div> : null}
       {room && (remaining === 0 || room.finished_at) ? <div className="rounded-2xl bg-white p-6"><SessionResult sessionId={sessionId} /></div> : room ? <RoomWorkspace
         title={displaySessionTitle(room.title)}
+        phaseLabel={room.guidance_version === 1 ? roomPhaseLabels[phase] : undefined}
+        guidance={room.guidance_version === 1 ? <RoomGuidance kind={room.room_kind ?? 'quiet'} phase={phase} hostName={room.host_name} /> : undefined}
         schedule={formatSessionRange(room.starts_at, room.ends_at, timeZone)}
         timer={`${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2,'0')}`}
-        video={<><SessionVideo key={sessionId} sessionId={sessionId} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
+        video={<><SessionVideo key={sessionId} sessionId={sessionId} hostId={room.host_id} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
       >
         <TaskCompletionNotice />
         <RoomTaskProgress completed={room.tasks.filter(task => task.completed).length} total={room.tasks.length} />

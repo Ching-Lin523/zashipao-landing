@@ -5,10 +5,15 @@ import { DemoRoomChat } from './RoomChat';
 import Link from 'next/link';
 import { useState } from 'react';
 import { RoomWorkspace, RoomTaskProgress } from './RoomWorkspace';
+import { RoomGuidance } from './RoomGuidance';
+import { roomKindLabels, roomPhaseLabels, type RoomKind, type RoomPhase } from '@/lib/roomGuidance';
 import { Logo } from './Logo';
 
 export function RoomLayoutDemo() {
   const router = useRouter();
+  const [kind, setKind] = useState<RoomKind>('quiet');
+  const [phase, setPhase] = useState<RoomPhase>('opening');
+  const timers: Record<RoomPhase,string> = {opening:'55:00',focus:'52:00',sharing:'05:00',closing:'01:00',ended:'00:00'};
   const [done, setDone] = useState<number[]>([]);
   const tasks = ['補齊所得稅延期申報資料', '預約牙醫洗牙', '回覆房東確認維修時間'];
   return <main className="room-page min-h-screen bg-[#F1EEE6] px-3 py-5 sm:px-[4%] sm:py-8">
@@ -18,11 +23,17 @@ export function RoomLayoutDemo() {
         <Link href="/my-sessions">← 返回已預約場次</Link>
         <p>介面預覽 · 人物與倒數為示意，不連接影音、不儲存資料</p>
       </div>
-      <RoomWorkspace title="雜事房示意場次" schedule="50 分鐘共同專注" timer="49:55"
+      <div className="mb-4 flex flex-wrap gap-3 text-sm">
+        <label>預覽房型 <select value={kind} onChange={e=>setKind(e.target.value as RoomKind)} className="min-h-11 rounded-lg border border-border bg-paper px-3">{Object.entries(roomKindLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        <label>預覽階段 <select value={phase} onChange={e=>setPhase(e.target.value as RoomPhase)} className="min-h-11 rounded-lg border border-border bg-paper px-3">{Object.entries(roomPhaseLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+      </div>
+      <RoomWorkspace title="雜事房示意場次" schedule="3 分鐘開場 · 47 分鐘專注 · 5 分鐘交流" timer={timers[phase]}
+        phaseLabel={roomPhaseLabels[phase]} guidance={<RoomGuidance kind={kind} phase={phase} hostName="芯（示意）" />}
         video={<>
           <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">同場視訊</h2><span className="text-sm text-white/70">4 人示意</span></div>
           <div className="room-tile-grid grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
             {['你','芯','岳','婷'].map((name,i) => <div key={name} className={`relative flex aspect-video items-center justify-center rounded-xl border bg-white/5 ${i===0?'border-[#C45F38]':'border-white/15'}`}>
+              {kind === 'hosted' && i === 1 ? <span className="absolute left-2 top-2 rounded-lg bg-ink px-2 py-1 text-xs text-paper">♛ 主持人</span> : null}
               <div className="text-center"><span className={`mx-auto flex size-16 items-center justify-center rounded-full text-xl font-bold ${['bg-[#FFD4C9] text-[#9B3E29]','bg-[#CBE3D5] text-[#285A46]','bg-[#D8D2EA] text-[#574779]','bg-[#F1D88A] text-[#755A14]'][i]}`}>{name}</span><p className="mt-3 text-sm">{name}</p><p className="mt-1 text-xs text-white/65">鏡頭關閉 · 示意</p></div>
             </div>)}
           </div>
