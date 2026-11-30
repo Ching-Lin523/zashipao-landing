@@ -3,6 +3,7 @@
 import { recurringTaskMeta, showTaskInBookingPeriod, taskDisplayTitle } from '@/lib/taskPresentation';
 import type { Task } from './taskStore';
 import { BookedTaskContent } from './BookedTaskContent';
+import { useState } from 'react';
 
 type RecurringGroup = {
   key: string;
@@ -55,16 +56,42 @@ export function BookingTaskSelectionList({
   disabled: boolean;
   onToggle: (taskId: number, checked: boolean) => void;
 }) {
+  const [activeKind, setActiveKind] = useState<'one-time' | 'recurring'>('one-time');
   const oneTimeTasks = tasks.filter(task => !task.recurringGoalId && !task.weeklyGoalId);
   const groups = recurringGroups(tasks, selectedIds);
+  const shownKind = oneTimeTasks.length && groups.length
+    ? activeKind
+    : oneTimeTasks.length ? 'one-time' : 'recurring';
 
   if (!oneTimeTasks.length && !groups.length) {
     return <p className="my-4 text-sm text-muted">目前沒有可選待辦，可以先新增一件。</p>;
   }
 
-  return <div className="my-5 max-h-[32rem] overflow-y-auto pr-1">
-    {oneTimeTasks.length ? <section aria-labelledby="booking-one-time-heading">
-      <h3 id="booking-one-time-heading" className="mb-1 text-xs font-bold text-muted">一次性待辦</h3>
+  return <div className="my-5">
+    {oneTimeTasks.length && groups.length ? <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-cream p-1" role="tablist" aria-label="待辦類型">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={shownKind === 'one-time'}
+        onClick={() => setActiveKind('one-time')}
+        className={`min-h-11 rounded-md px-3 text-sm font-bold transition-colors ${shownKind === 'one-time' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+      >
+        一次性 <span className="text-xs font-normal">{oneTimeTasks.length}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={shownKind === 'recurring'}
+        onClick={() => setActiveKind('recurring')}
+        className={`min-h-11 rounded-md px-3 text-sm font-bold transition-colors ${shownKind === 'recurring' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+      >
+        重複 <span className="text-xs font-normal">{groups.length}</span>
+      </button>
+    </div> : null}
+
+    <div className="max-h-[28rem] overflow-y-auto pr-1">
+    {shownKind === 'one-time' && oneTimeTasks.length ? <section aria-labelledby="booking-one-time-heading">
+      <h3 id="booking-one-time-heading" className="sr-only">一次性待辦</h3>
       <div className="divide-y divide-border border-y border-border">
         {oneTimeTasks.map(task => <div key={task.id} className="flex items-start gap-3 px-1 py-3">
           <input
@@ -80,18 +107,17 @@ export function BookingTaskSelectionList({
       </div>
     </section> : null}
 
-    {groups.length ? <section aria-labelledby="booking-recurring-heading" className={oneTimeTasks.length ? 'mt-5' : ''}>
-      <h3 id="booking-recurring-heading" className="mb-1 text-xs font-bold text-muted">重複待辦</h3>
+    {shownKind === 'recurring' && groups.length ? <section aria-labelledby="booking-recurring-heading">
+      <h3 id="booking-recurring-heading" className="sr-only">重複待辦</h3>
       <div className="divide-y divide-border border-y border-border">
         {groups.map(group => {
           const selectedInGroup = group.tasks.filter(task => selectedIds.includes(task.id)).length;
           return <details key={group.key} className="group" open={selectedInGroup > 0 || undefined}>
             <summary className="grid min-h-[76px] cursor-pointer list-none grid-cols-[minmax(0,1fr)_44px] items-center gap-3 px-1 py-3 marker:content-none">
               <span className="min-w-0">
-                <span className="block font-bold text-ink">{group.title}</span>
-                <span className="mt-1 block text-xs text-muted">{group.period} · {group.isCurrent ? '目前期間' : '本場已選的過去期間'}</span>
-                <span className="mt-1 block text-xs font-bold text-forest">
-                  {group.tasks.length} 次未完成{selectedInGroup ? ` · 已選 ${selectedInGroup} 次` : ''}
+                <span className="block font-medium text-ink">{group.title}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted">
+                  {group.period} · {group.isCurrent ? '目前期間' : '本場已選的過去期間'} · {group.tasks.length} 次未完成{selectedInGroup ? ` · 已選 ${selectedInGroup} 次` : ''}
                 </span>
               </span>
               <span aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-transform group-open:rotate-180 group-hover:bg-cream">
@@ -115,5 +141,6 @@ export function BookingTaskSelectionList({
         })}
       </div>
     </section> : null}
+    </div>
   </div>;
 }
