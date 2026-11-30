@@ -1,5 +1,9 @@
 export type Task = {
   id: number;
+  recurringGoalId?: string;
+  periodStart?: string;
+  periodEnd?: string;
+  completedAt?: string;
   weeklyGoalId?: string;
   occurrenceWeek?: string;
   occurrenceNumber?: number;
@@ -8,7 +12,6 @@ export type Task = {
   firstNoticed: string;
   archived?: boolean;
   completed?: boolean;
-  completedAt?: string;
   priority?: boolean;
   note?: string;
   order?: number;

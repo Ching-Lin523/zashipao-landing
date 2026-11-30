@@ -3,9 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 function setup() {
   let authChange, validation = async () => ({ data: { user: { id: 'A' } }, error: null });
-  const timers = [], writes = [], reads = [], exports = {};
+  const timers = [], writes = [], reads = [], rpcCalls = [], exports = {};
   const client = {
     auth: { onAuthStateChange: callback => { authChange = callback; }, getUser: () => validation() },
+    rpc: async (name, params) => { rpcCalls.push([name, params]); return { error: null }; },
     from: () => ({
       select: () => ({ eq: (_, owner) => ({ order: async () => { reads.push(owner); return { data: [{ id: 1, title: owner + ' task', first_noticed: '2026-11-05' }], error: null }; } }) }),
       upsert: rows => { writes.push(rows); return { select: async () => ({ data: rows.map(({ id }) => ({ id })), error: null }) }; },
@@ -13,9 +14,9 @@ function setup() {
     })
   };
   const code = ts.transpileModule(fs.readFileSync('components/useSharedTasks.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  vm.runInNewContext(code, { exports, setTimeout: fn => timers.push(fn), window: { addEventListener() {} }, require: name => name === 'react' ? { useEffect: fn => fn(), useSyncExternalStore: (_, snapshot) => snapshot() } : { browserAuth: () => client } });
+  vm.runInNewContext(code, { exports, Event, setTimeout: fn => timers.push(fn), window: { addEventListener() {}, dispatchEvent() {} }, require: name => name === 'react' ? { useEffect: fn => fn(), useSyncExternalStore: (_, snapshot) => snapshot() } : { browserAuth: () => client } });
   const snapshot = () => exports.useSharedTasks(); snapshot();
-  return { snapshot, writes, reads, validate: fn => { validation = fn; }, change: id => authChange('SIGNED_IN', { user: { id } }), async ready() { this.change('A'); timers.length = 0; await snapshot()[2].reload(); } };
+  return { snapshot, writes, reads, rpcCalls, validate: fn => { validation = fn; }, change: id => authChange('SIGNED_IN', { user: { id } }), async ready() { this.change('A'); timers.length = 0; await snapshot()[2].reload(); } };
 }
 test('deleted account clears cached tasks and blocks writes', async () => {
   for (const status of [401, 403]) {
@@ -56,4 +57,13 @@ test('valid account can save and remove tasks', async () => {
   assert.equal(f.snapshot()[0][0].title, 'edited');
   assert.equal(await f.snapshot()[1]([]), true); assert.equal(f.snapshot()[0].length, 0);
   assert.equal(f.writes.length, 2);
+});
+test('completion changes use the completion RPC instead of direct upsert', async () => {
+  const f = setup(); await f.ready();
+  assert.equal(await f.snapshot()[1](tasks => tasks.map(task => ({ ...task, completed: true }))), true);
+  assert.equal(f.rpcCalls.length, 1);
+  assert.equal(f.rpcCalls[0][0], 'set_task_completion');
+  assert.equal(f.rpcCalls[0][1].p_task_id, 1);
+  assert.equal(f.rpcCalls[0][1].p_completed, true);
+  assert.equal(f.writes.length, 0);
 });

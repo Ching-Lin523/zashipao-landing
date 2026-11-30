@@ -16,13 +16,15 @@ function publish(patch: Partial<State>) {
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const columns = '*';
 function fromRow(row: Record<string, unknown>): Task {
-  return { weeklyGoalId: row.weekly_goal_id ? String(row.weekly_goal_id) : undefined, occurrenceWeek: row.occurrence_week ? String(row.occurrence_week) : undefined, occurrenceNumber: row.occurrence_number ? Number(row.occurrence_number) : undefined, id: Number(row.id), title: String(row.title), deadline: row.deadline ? String(row.deadline) : '',
-    completedAt: row.completed_at ? String(row.completed_at) : undefined, firstNoticed: String(row.first_noticed), completed: Boolean(row.completed), archived: Boolean(row.archived),
+  return { recurringGoalId: row.recurring_goal_id ? String(row.recurring_goal_id) : undefined, periodStart: row.period_start ? String(row.period_start) : undefined, periodEnd: row.period_end ? String(row.period_end) : undefined, completedAt: row.completed_at ? String(row.completed_at) : undefined,
+    weeklyGoalId: row.weekly_goal_id ? String(row.weekly_goal_id) : undefined, occurrenceWeek: row.occurrence_week ? String(row.occurrence_week) : undefined, occurrenceNumber: row.occurrence_number ? Number(row.occurrence_number) : undefined, id: Number(row.id), title: String(row.title), deadline: row.deadline ? String(row.deadline) : '',
+    firstNoticed: String(row.first_noticed), completed: Boolean(row.completed), archived: Boolean(row.archived),
     priority: Boolean(row.priority), note: row.note ? String(row.note) : undefined,
     order: typeof row.sort_order === 'number' ? row.sort_order : undefined };
 }
 function toRow(task: Task, userId: string) {
-  return { ...(task.weeklyGoalId ? { weekly_goal_id: task.weeklyGoalId, occurrence_week: task.occurrenceWeek, occurrence_number: task.occurrenceNumber } : {}), user_id: userId, id: task.id, title: task.title, deadline: task.deadline || null,
+  return { ...(task.recurringGoalId ? { recurring_goal_id: task.recurringGoalId, period_start: task.periodStart, period_end: task.periodEnd, occurrence_number: task.occurrenceNumber } : {}),
+    ...(task.weeklyGoalId ? { weekly_goal_id: task.weeklyGoalId, occurrence_week: task.occurrenceWeek } : {}), user_id: userId, id: task.id, title: task.title, deadline: task.deadline || null,
     first_noticed: task.firstNoticed, completed: !!task.completed, archived: !!task.archived,
     priority: !!task.priority, note: task.note || null, sort_order: task.order ?? null };
 }
@@ -79,8 +81,22 @@ async function updateTasks(update: SetStateAction<Task[]>): Promise<boolean> {
     // Existing UI operations either delete rows or upsert rows, never both.
     if (changed.length && removed.length) throw new Error('Mixed operation is not supported');
     if (changed.length) {
-      const { data, error } = await browserAuth().from('tasks').upsert(changed.map(task => toRow(task, userId)), { onConflict: 'user_id,id' }).select('id');
-      if (error || data?.length !== changed.length) throw error ?? new Error('Incomplete write');
+      const completionOnly = changed.every(task => {
+        const old = before.find(item => item.id === task.id);
+        if (!old) return false;
+        const { completed: _nextCompleted, completedAt: _nextCompletedAt, ...nextRest } = task;
+        const { completed: _oldCompleted, completedAt: _oldCompletedAt, ...oldRest } = old;
+        return JSON.stringify(nextRest) === JSON.stringify(oldRest) && task.completed !== old.completed;
+      });
+      if (completionOnly) {
+        for (const task of changed) {
+          const { error } = await browserAuth().rpc('set_task_completion', { p_task_id: task.id, p_completed: !!task.completed });
+          if (error) throw error;
+        }
+      } else {
+        const { data, error } = await browserAuth().from('tasks').upsert(changed.map(task => toRow(task, userId)), { onConflict: 'user_id,id' }).select('id');
+        if (error || data?.length !== changed.length) throw error ?? new Error('Incomplete write');
+      }
     }
     if (removed.length) {
       const { data, error } = await browserAuth().from('tasks').delete().eq('user_id', userId).in('id', removed).select('id');
