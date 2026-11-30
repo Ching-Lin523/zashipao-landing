@@ -1,5 +1,9 @@
 export type Task = {
   id: number;
+  recurringGoalId?: string;
+  periodStart?: string;
+  periodEnd?: string;
+  completedAt?: string;
   weeklyGoalId?: string;
   occurrenceWeek?: string;
   occurrenceNumber?: number;
