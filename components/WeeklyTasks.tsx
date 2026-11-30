@@ -105,7 +105,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
 
   if (ready && goals.length === 0) return null;
 
-  return <section aria-label="重複待辦" className="mb-6 rounded-lg border border-border bg-paper p-5">
+  return <section aria-label="重複待辦" className="mb-6 rounded-lg border border-border bg-paper p-4">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 className="text-xl font-black text-ink">重複待辦</h2>
@@ -120,15 +120,15 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     </div>
     {error ? <p role="alert" className="mt-3 text-sm text-terracotta">{error} <button type="button" className="underline" onClick={() => setRevision(value => value + 1)}>重新載入</button></p> : null}
     {!ready && !error ? <p role="status" className="mt-3 text-sm text-muted">正在準備重複待辦…</p> : null}
-    <div className="mt-4 space-y-3">{goals.map(goal => {
+    <div className="mt-3 space-y-2">{goals.map(goal => {
       const upcoming = viewDate < goal.starts_on;
       const stopped = !!goal.stopped_at;
-      if (upcoming) return <article key={goal.id} className="rounded-lg border border-border bg-cream p-3">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1 px-2 py-2">
+      if (upcoming) return <article key={goal.id} className="rounded-lg border border-border bg-cream p-2">
+        <div className="flex items-center gap-2">
+          <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 px-2 py-1">
             <p className="truncate text-[.95rem] font-bold leading-relaxed text-ink">{goal.title}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</p>
-            <p className="mt-2 text-sm font-semibold text-forest">將於 {shortDate(goal.starts_on)} 開始</p>
+            <p className="text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</p>
+            <p className="ml-auto text-xs font-semibold text-forest">{shortDate(goal.starts_on)} 開始</p>
           </div>
           <button
             type="button"
@@ -156,8 +156,8 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       const progress = Math.min(100, Math.round(completed / Math.max(1, target) * 100));
       const first = occurrences[0];
       const expanded = expandedIds.has(goal.id);
-      return <article key={goal.id} className="rounded-lg border border-border bg-cream p-3">
-        <div className="flex items-start gap-2">
+      return <article key={goal.id} className="rounded-lg border border-border bg-cream p-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             aria-expanded={expanded}
@@ -167,12 +167,12 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
               if (next.has(goal.id)) next.delete(goal.id); else next.add(goal.id);
               return next;
             })}
-            className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-white/60 focus-visible:outline-terracotta"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-white/60 focus-visible:outline-terracotta"
           >
-            <svg className={`mt-0.5 size-4 shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-            <span className="min-w-0">
-              <span className="block truncate text-[.95rem] font-bold leading-relaxed text-ink">{goal.title}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</span>
+            <svg className={`size-4 shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="truncate text-[.95rem] font-bold leading-relaxed text-ink">{goal.title}</span>
+              <span className="text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</span>
             </span>
           </button>
           <button
@@ -186,14 +186,14 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
             <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2">
-          <p className="text-sm font-semibold text-muted">{dateRange(first?.periodStart ?? first?.occurrenceWeek, first?.periodEnd ?? first?.occurrenceWeek)}</p>
-          <p className="text-sm font-bold text-forest">{completed}／{target} 次</p>
+        <div className="grid grid-cols-[auto_minmax(4rem,1fr)_auto] items-center gap-3 px-2 pb-1">
+          <p className="text-xs font-semibold text-muted">{dateRange(first?.periodStart ?? first?.occurrenceWeek, first?.periodEnd ?? first?.occurrenceWeek)}</p>
+          <div className="h-1 overflow-hidden bg-border" role="progressbar" aria-label={`${goal.title}完成進度`} aria-valuemin={0} aria-valuemax={target} aria-valuenow={completed}>
+            <div className="h-full bg-forest" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="text-xs font-bold text-forest">{completed}／{target} 次</p>
         </div>
-        <div className="mx-2 mt-2 h-1.5 overflow-hidden bg-border" role="progressbar" aria-label={`${goal.title}完成進度`} aria-valuemin={0} aria-valuemax={target} aria-valuenow={completed}>
-          <div className="h-full bg-forest" style={{ width: `${progress}%` }} />
-        </div>
-        {expanded ? <div className="mt-4 border-y border-border">{occurrences.map(task => <div key={task.id} className="border-t border-border py-3 first:border-t-0">
+        {expanded ? <div className="mt-2 border-y border-border">{occurrences.map(task => <div key={task.id} className="border-t border-border py-3 first:border-t-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
                 <input type="checkbox" checked={!!task.completed} disabled={sync.loading || sync.saving || !!sync.error || busy} onChange={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} className="size-5 accent-[#4A7260]" />
@@ -202,7 +202,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
               {!task.completed && !task.archived ? <Link className="min-h-11 rounded-full border border-border px-3 py-2 text-sm font-bold leading-6 text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link> : null}
             </div>
             <TaskSessionBadge taskId={task.id} />
-          </div>)}{occurrences.length === 0 ? <p className="py-3 text-sm text-muted">這個日期沒有已建立的次數。</p> : null}</div> : null}
+          </div>)}</div> : null}
       </article>;
     })}</div>
   </section>;
