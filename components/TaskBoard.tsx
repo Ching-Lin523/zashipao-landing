@@ -12,6 +12,20 @@ import { WeeklyTasks } from "./WeeklyTasks";
 import { TaskSessionBadge } from "./TaskSessionBadge";
 
 type TaskStatus = "overdue" | "urgent" | "open";
+type RecurrenceUnit = "day" | "week" | "month";
+
+const recurrenceUnitLabel: Record<RecurrenceUnit, string> = {
+  day: "天",
+  week: "週",
+  month: "月"
+};
+
+function recurrenceSummary(unit: RecurrenceUnit, interval: number, target: number) {
+  const cadence = interval === 1
+    ? { day: "每天", week: "每週", month: "每月" }[unit]
+    : unit === "month" ? `每 ${interval} 個月` : `每 ${interval} ${recurrenceUnitLabel[unit]}`;
+  return `${cadence}，這段期間完成 ${target} 次`;
+}
 
 function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -91,8 +105,11 @@ export function TaskBoard() {
   const [tasks, setTasks, taskSync] = useSharedTasks();
   const [title, setTitle] = useState("");
   const [taskKind, setTaskKind] = useState("once");
-  const [weeklyCount, setWeeklyCount] = useState(3);
-  const [creatingWeekly, setCreatingWeekly] = useState(false);
+  const [recurrenceUnit, setRecurrenceUnit] = useState<RecurrenceUnit>("week");
+  const [recurrenceInterval, setRecurrenceInterval] = useState(1);
+  const [recurrenceTarget, setRecurrenceTarget] = useState(3);
+  const [recurrenceStart, setRecurrenceStart] = useState(localDate);
+  const [creatingRecurring, setCreatingRecurring] = useState(false);
   const [createError, setCreateError] = useState("");
   const [weeklyRefresh, setWeeklyRefresh] = useState(0);
   const [deadline, setDeadline] = useState(defaultDate(7));
@@ -107,7 +124,7 @@ export function TaskBoard() {
   const [dropId, setDropId] = useState<number | null>(null);
   const [sortNotice, setSortNotice] = useState("");
 
-  const activeTasks = tasks.filter((task) => !task.archived && !task.weeklyGoalId);
+  const activeTasks = tasks.filter((task) => !task.archived && !task.recurringGoalId && !task.weeklyGoalId);
   const archivedTasks = tasks.filter((task) => task.archived);
 
   const sortedTasks = useMemo(
@@ -150,7 +167,6 @@ export function TaskBoard() {
   }
   const overdueCount = unfinishedTasks.filter(task => getTaskStatus(task) === "overdue").length;
   const urgentCount = unfinishedTasks.filter(task => getTaskStatus(task) === "urgent").length;
-
   function togglePriority(taskId: number) {
     setTasks(current => current.map(task => task.id === taskId ? { ...task, priority: !task.priority } : task));
   }
@@ -212,20 +228,27 @@ export function TaskBoard() {
   async function handleAddTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedTitle = title.trim();
-    if (!trimmedTitle || creatingWeekly || !taskSync.userId) return;
+    if (!trimmedTitle || creatingRecurring || !taskSync.userId) return;
     setCreateError("");
-    if (taskKind === "weekly") {
-      setCreatingWeekly(true);
+    if (taskKind === "recurring") {
+      setCreatingRecurring(true);
       try {
-        const { error } = await browserAuth().from("weekly_goals").insert({
-          user_id: taskSync.userId, title: trimmedTitle, weekly_count: weeklyCount
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const { error } = await browserAuth().rpc("create_recurring_goal", {
+          p_title: trimmedTitle,
+          p_cadence_unit: recurrenceUnit,
+          p_interval_count: recurrenceInterval,
+          p_target_count: recurrenceTarget,
+          p_starts_on: recurrenceStart,
+          p_ends_on: null,
+          p_time_zone: timeZone
         });
         if (error) throw error;
         setTitle("");
         setWeeklyRefresh(value => value + 1);
       } catch {
         setCreateError("新增未確認成功，請重新整理確認是否已建立，再試一次。");
-      } finally { setCreatingWeekly(false); }
+      } finally { setCreatingRecurring(false); }
       return;
     }
 
@@ -296,31 +319,25 @@ export function TaskBoard() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-black">新增待辦</h2>
             <div className="flex rounded-full bg-cream p-1" aria-label="待辦類型">
-              {[["once", "一次性"], ["weekly", "重複"]].map(([value, label]) => (
-                <button type="button" key={value} disabled={creatingWeekly} aria-pressed={taskKind === value}
+              {[["once", "一次性"], ["recurring", "重複"]].map(([value, label]) => (
+                <button type="button" key={value} disabled={creatingRecurring} aria-pressed={taskKind === value}
                   onClick={() => { setTaskKind(value); setCreateError(""); }}
                   className={`rounded-full px-4 py-2 text-sm font-bold ${taskKind === value ? "bg-forest text-white" : "text-muted"}`}>{label}</button>
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_156px_112px] gap-3 max-[640px]:grid-cols-1">
+          <div className={`grid gap-3 max-[640px]:grid-cols-1 ${taskKind === "recurring" ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_156px_112px]"}`}>
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-muted">想做什麼？</span>
               <input
                 className="h-12 w-full rounded-xl border-[1.5px] border-border bg-cream px-4 text-base outline-none placeholder:text-light focus:border-terracotta"
-                required maxLength={200} disabled={creatingWeekly}
+                required maxLength={200} disabled={creatingRecurring}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder={taskKind === "weekly" ? "例如：跑步30分鐘" : "例如：預約牙醫、補申報資料"}
+                placeholder={taskKind === "recurring" ? "例如：運動、讀書一小時" : "例如：預約牙醫、補申報資料"}
               />
             </label>
-            {taskKind === "weekly" ? <label className="block">
-              <span className="mb-1 block text-xs font-bold text-muted">目前頻率</span>
-              <select value={weeklyCount} disabled={creatingWeekly} onChange={event => setWeeklyCount(Number(event.target.value))}
-                className="h-12 w-full rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm">
-                {[1,2,3,4,5,6,7].map(count => <option key={count} value={count}>每週 {count} 次</option>)}
-              </select>
-            </label> : <label className="block">
+            {taskKind === "once" ? <label className="block">
               <span className="mb-1 block text-xs font-bold text-muted">預計完成日</span>
               <input
                 className="h-12 w-full rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm outline-none focus:border-terracotta"
@@ -329,14 +346,93 @@ export function TaskBoard() {
                 onChange={(event) => setDeadline(event.target.value)}
                 aria-label="預計完成日"
               />
-            </label>}
-            <div className="block">
+            </label> : null}
+            {taskKind === "once" ? <div className="block">
               <span className="mb-1 block text-xs font-bold text-transparent">加入</span>
-              <button disabled={creatingWeekly} className="h-12 w-full rounded-lg bg-terracotta px-6 text-base font-bold text-ink transition-colors hover:bg-terracotta-d" type="submit">
-                {creatingWeekly ? "加入中…" : "加入"}
+              <button
+                disabled={creatingRecurring}
+                className="h-12 w-full rounded-lg bg-terracotta px-6 text-base font-bold text-ink transition-colors hover:bg-terracotta-d disabled:cursor-not-allowed disabled:bg-border disabled:text-light"
+                type="submit"
+              >
+                加入
               </button>
-            </div>
+            </div> : null}
           </div>
+
+          {taskKind === "recurring" ? (
+            <div className="mt-4 border-t border-border pt-4">
+              <div className="grid grid-cols-[minmax(180px,1.2fr)_minmax(140px,1fr)_minmax(150px,1fr)] gap-3 max-[640px]:grid-cols-1">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">每隔多久</span>
+                  <span className="flex h-12 items-center rounded-xl border-[1.5px] border-border bg-cream pl-3">
+                    <span className="text-sm text-muted">每</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={recurrenceInterval}
+                      disabled={creatingRecurring}
+                      onChange={event => { setRecurrenceInterval(Math.max(1, Math.min(12, Number(event.target.value) || 1))); setCreateError(""); }}
+                      className="min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-bold text-ink outline-none"
+                      aria-label="重複間隔"
+                    />
+                    <select
+                      value={recurrenceUnit}
+                      disabled={creatingRecurring}
+                      onChange={event => { setRecurrenceUnit(event.target.value as RecurrenceUnit); setCreateError(""); }}
+                      aria-label="重複單位"
+                      className="h-full rounded-r-[10px] border-0 border-l border-border bg-white px-3 text-sm font-bold text-ink outline-none"
+                    >
+                      <option value="day">天</option>
+                      <option value="week">週</option>
+                      <option value="month">月</option>
+                    </select>
+                  </span>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">期間目標</span>
+                  <span className="flex h-12 items-center gap-2 rounded-xl border-[1.5px] border-border bg-cream px-3">
+                    <span className="text-sm text-muted">完成</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={recurrenceTarget}
+                      disabled={creatingRecurring}
+                      onChange={event => { setRecurrenceTarget(Math.max(1, Math.min(31, Number(event.target.value) || 1))); setCreateError(""); }}
+                      className="min-w-0 flex-1 bg-transparent text-center text-sm font-bold text-ink outline-none"
+                      aria-label="期間完成次數"
+                    />
+                    <span className="text-sm text-muted">次</span>
+                  </span>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">開始日期</span>
+                  <input
+                    type="date"
+                    min={localDate()}
+                    value={recurrenceStart}
+                    disabled={creatingRecurring}
+                    onChange={event => { setRecurrenceStart(event.target.value || localDate()); setCreateError(""); }}
+                    className="h-12 w-full rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm text-ink outline-none focus:border-terracotta"
+                  />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 max-[640px]:items-stretch">
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-bold text-forest">{recurrenceSummary(recurrenceUnit, recurrenceInterval, recurrenceTarget)}</p>
+                  <p className="mt-1 text-muted">建立後會依日期區間產生可逐次勾選的待辦</p>
+                </div>
+                <button
+                  disabled={creatingRecurring}
+                  className="min-h-12 min-w-28 rounded-lg bg-terracotta px-6 text-base font-bold text-ink transition-colors hover:bg-terracotta-d disabled:cursor-not-allowed disabled:bg-border disabled:text-light max-[640px]:w-full"
+                  type="submit"
+                >
+                  {creatingRecurring ? "加入中…" : "加入"}
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {taskKind === "once" && showDetails ? (
             <div className="mt-3">
@@ -356,7 +452,7 @@ export function TaskBoard() {
           >
             <span>{showDetails ? "−" : "+"}</span>
             {showDetails ? "收起備注" : "補充備注"}
-          </button> : <p className="mt-3 text-sm text-muted">目前支援每週重複；每日、每月與自訂頻率會在資料升級後加入。</p>}
+          </button> : null}
           {createError && <p role="alert" className="mt-3 text-sm text-terracotta">{createError}</p>}
         </form>
         <WeeklyTasks refreshKey={weeklyRefresh} />

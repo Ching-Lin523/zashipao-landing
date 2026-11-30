@@ -9,10 +9,10 @@ import { formatSessionRange } from '@/lib/timeZone';
 import type { PublicSession } from '@/lib/publicSessions';
 import { useSharedTasks } from './useSharedTasks';
 import { TaskSyncStatus } from './TaskSyncStatus';
-import { BookedTaskContent } from './BookedTaskContent';
 import { BookingFlowSteps } from './BookingFlowSteps';
 import { Logo } from './Logo';
 import { useTimeZone } from './TimeZoneProvider';
+import { BookingTaskSelectionList } from './BookingTaskSelectionList';
 
 export function CloudBooking({ session, initialIds }: { session: PublicSession; initialIds: number[] }) {
   const { timeZone } = useTimeZone();
@@ -76,10 +76,12 @@ export function CloudBooking({ session, initialIds }: { session: PublicSession; 
         </form>
         {notice ? <p role="status" className="my-3 text-sm text-forest">{notice}</p> : null}
         <h2 className="font-bold">選擇本場待辦</h2>
-        <div className="my-5 grid gap-3">{available.map(task => <div key={task.id} className="flex items-start gap-3 rounded-xl bg-cream p-4">
-          <input type="checkbox" aria-label={`選取${task.title}`} className="mt-3 size-5 shrink-0 accent-forest" checked={ids.includes(task.id)} onChange={event => setIds(current => event.target.checked ? [...current, task.id] : current.filter(id => id !== task.id))} />
-          <BookedTaskContent task={task} disabled={busy || adding} />
-        </div>)}</div>
+        <BookingTaskSelectionList
+          tasks={available}
+          selectedIds={ids}
+          disabled={busy || adding || sync.loading || sync.saving || !!sync.error}
+          onToggle={(taskId, checked) => setIds(current => checked ? [...current, taskId] : current.filter(id => id !== taskId))}
+        />
         {!sync.loading && !available.length ? <p className="my-4 text-muted">還沒有待辦，直接在上方新增第一件即可。</p> : null}
         {error ? <p role="alert" className="my-4 text-terracotta">{error} <Link href="/my-sessions" className="underline">查看已預約場次</Link></p> : null}
         <button type="button" disabled={!selected.length || busy} className="w-full rounded-lg bg-terracotta px-5 py-3 font-bold text-ink disabled:opacity-40" onClick={async () => {
