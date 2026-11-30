@@ -166,7 +166,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           </button>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2">
-          <p className="text-sm font-semibold text-muted"><span>{dateRange(first?.periodStart ?? first?.occurrenceWeek, first?.periodEnd ?? first?.occurrenceWeek)}</span><span aria-hidden="true"> · </span>完成 {target} 次</p>
+          <p className="text-sm font-semibold text-muted">{dateRange(first?.periodStart ?? first?.occurrenceWeek, first?.periodEnd ?? first?.occurrenceWeek)}</p>
           <p className="text-sm font-bold text-forest">{completed}／{target} 次</p>
         </div>
         <div className="mx-2 mt-2 h-1.5 overflow-hidden bg-border" role="progressbar" aria-label={`${goal.title}完成進度`} aria-valuemin={0} aria-valuemax={target} aria-valuenow={completed}>
