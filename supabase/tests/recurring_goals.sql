@@ -149,6 +149,21 @@ begin
 end;
 $$;
 
+select public.delete_recurring_goal((
+  select id from public.recurring_goals where user_id = auth.uid() and title = '讀書一小時'
+));
+do $$
+begin
+  if exists (
+    select 1 from public.recurring_goals where user_id = auth.uid() and title = '讀書一小時'
+  ) then raise exception 'deleting a goal left the recurring rule behind'; end if;
+  if exists (
+    select 1 from public.tasks where user_id = auth.uid() and title = '讀書一小時'
+      and recurring_goal_id is not null
+  ) then raise exception 'deleting a goal left generated tasks behind'; end if;
+end;
+$$;
+
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 do $$
 declare v_count integer;
