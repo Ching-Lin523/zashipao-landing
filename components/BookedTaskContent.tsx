@@ -22,7 +22,7 @@ export function BookedTaskContent({ task, disabled }: { task: Task; disabled: bo
       {task.deadline ? <p className="mt-1 text-xs text-muted">預計完成 {task.deadline.replaceAll('-', '/')}</p> : null}
       {task.note ? <p className="mt-1 whitespace-pre-wrap text-xs text-muted">{task.note}</p> : null}
     </div>
-    <button type="button" disabled={disabled || sync.saving || !!sync.error} title="編輯待辦" aria-label={`編輯${task.title}`} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white disabled:opacity-40" onClick={() => {
+    <button type="button" disabled={disabled || sync.saving || !!sync.error} title="編輯待辦內容" aria-label={`編輯${task.title}的待辦內容`} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white disabled:opacity-40" onClick={() => {
       setTitle(displayTitle); setDeadline(task.deadline); setNote(task.note ?? ''); setEditing(true);
     }}><svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5" /></svg></button>
   </div>;
