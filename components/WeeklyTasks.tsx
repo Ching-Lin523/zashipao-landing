@@ -150,8 +150,9 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           return !!start && !!end && start <= viewDate && viewDate <= end;
         })
         .sort((a, b) => (a.occurrenceNumber ?? 0) - (b.occurrenceNumber ?? 0));
+      if (occurrences.length === 0) return null;
       const completed = occurrences.filter(task => task.completed).length;
-      const target = occurrences.length || goal.target_count;
+      const target = occurrences.length;
       const progress = Math.min(100, Math.round(completed / Math.max(1, target) * 100));
       const first = occurrences[0];
       const expanded = expandedIds.has(goal.id);
