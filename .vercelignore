@@ -1,0 +1,6 @@
+.env*
+.git
+/docs
+/supabase
+/tests
+*.tsbuildinfo

@@ -7,7 +7,7 @@ import { DemoRoomChat } from './RoomChat';
 import Link from 'next/link';
 import { RoomSharingDialog } from './RoomSharingDialog';
 import { useEffect, useState } from 'react';
-import { RoomWorkspace, RoomTaskProgress } from './RoomWorkspace';
+import { RoomWorkspace, RoomTaskProgress, RoomControls } from './RoomWorkspace';
 import { RoomGuidance } from './RoomGuidance';
 import { roomKindLabels, roomPhaseLabels, type RoomKind, type RoomPhase } from '@/lib/roomGuidance';
 import { Logo } from './Logo';
@@ -33,19 +33,19 @@ export function RoomLayoutDemo() {
         <label>預覽階段 <select value={phase} onChange={e=>{setPhase(e.target.value as RoomPhase);setPreviewRun(n=>n+1);}} className="min-h-11 rounded-lg border border-border bg-paper px-3">{Object.entries(roomPhaseLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
       </div>
       <RoomSharingDialog preview key={previewRun} phase={phase} sessionId={`demo-${previewRun}`} onStay={() => {}} onLeave={() => router.replace('/sessions')} />
-      <RoomWorkspace title="雜事房示意場次" schedule="3 分鐘開場 · 47 分鐘專注 · 5 分鐘交流" timer={timers[phase]}
+      <RoomWorkspace hostName="芯（示意）" roomKind={kind} title="雜事房示意場次" schedule="3 分鐘開場 · 47 分鐘專注 · 5 分鐘交流" timer={timers[phase]}
         phaseLabel={roomPhaseLabels[phase]} guidance={<RoomGuidance kind={kind} phase={phase} hostName="芯（示意）" />}
         video={<>
-          <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">同場視訊</h2><span className="text-sm text-paper/70">4 人示意</span></div>
-          <div className="room-tile-grid grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
-            {['你','芯','岳','婷'].map((name,i) => <div key={name} className={`relative flex aspect-video items-center justify-center rounded-lg border bg-paper/5 ${i===0?'border-forest':'border-paper/15'}`}>
+          <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">同場視訊</h2><span className="text-sm text-paper/70">5 人示意</span></div>
+          <div className="room-tile-grid grid grid-cols-2 gap-3">
+            {['你','芯','岳','婷','安'].map((name,i) => <div key={name} className={`room-demo-tile relative flex aspect-video items-center justify-center rounded-lg border bg-paper/5 ${i===0?'border-forest':'border-paper/15'}`}>
               {kind === 'hosted' && i === 1 ? <span className="absolute left-2 top-2 rounded-lg bg-ink px-2 py-1 text-xs text-paper">♛ 主持人</span> : null}
-              <div className="text-center"><span className={`mx-auto flex size-16 items-center justify-center rounded-full text-xl font-bold ${['bg-paper text-ink','bg-forest text-paper','bg-cream text-ink','bg-border text-ink'][i]}`}>{name}</span><p className="mt-3 text-sm">{name}</p><p className="mt-1 text-xs text-paper/65">鏡頭關閉 · 示意</p></div>
+              <div className="text-center"><span className={`mx-auto flex size-10 sm:size-16 items-center justify-center rounded-full text-xl font-bold ${['bg-paper text-ink','bg-forest text-paper','bg-cream text-ink','bg-border text-ink','bg-forest text-paper'][i]}`}>{name}</span><p className="mt-3 text-sm">{name}</p><p className="mt-1 text-xs text-paper/65">鏡頭關閉 · 示意</p></div>
             </div>)}
           </div>
-          <div className="mt-5 flex flex-wrap gap-2">{[{ label: '鏡頭', icon: <CameraDisabledIcon aria-hidden="true" focusable="false" /> }, { label: '麥克風', icon: <MicDisabledIcon aria-hidden="true" focusable="false" /> }, { label: '模糊背景', icon: <BackgroundBlurIcon /> }].map(({label,icon})=><button key={label} disabled className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-paper/20 bg-paper/5 px-5 text-sm text-paper/60">{icon}{label}</button>)}</div>
+          <RoomControls>{[{ label: '鏡頭', icon: <CameraDisabledIcon aria-hidden="true" focusable="false" /> }, { label: '麥克風', icon: <MicDisabledIcon aria-hidden="true" focusable="false" /> }, { label: '模糊背景', icon: <BackgroundBlurIcon /> }].map(({label,icon})=><button key={label} disabled className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-cream px-5 text-sm text-muted">{icon}{label}</button>)}</RoomControls>
           <p className="mt-4 text-xs leading-6 text-paper/65">鼓勵開著鏡頭，安靜陪伴彼此；不方便露臉也能參加。實際連線時，麥克風預設靜音。</p>
-          <LeaveRoomButton preview onLeave={() => router.push('/my-sessions')} />
+          <RoomControls><LeaveRoomButton preview onLeave={() => router.push('/my-sessions')} /></RoomControls>
           <DemoRoomChat />
         </>}>
         <RoomTaskProgress completed={done.length} total={tasks.length} />

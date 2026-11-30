@@ -61,10 +61,10 @@ export function CameraPreview({ onEnabledChange, onBlurChange }: { onEnabledChan
       <video ref={video} muted playsInline aria-label="自己的攝影機預覽" className={`h-full w-full -scale-x-100 object-cover ${enabled ? '' : 'invisible'}`} />
       {!enabled ? <p className="absolute inset-0 flex items-center justify-center text-sm text-muted">{pending ? '等待攝影機授權…' : '鏡頭已關閉'}</p> : null}
     </div>
-    <button type="button" aria-pressed={enabled} className="mt-4 min-h-11 rounded-full border border-border px-5 py-2 text-sm" onClick={() => {
+    <button type="button" aria-pressed={enabled} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-5 py-2 text-sm" onClick={() => {
       if (enabled || pending) { stop(); setEnabled(false); setPending(false); setError(''); }
       else void start();
-    }}>{pending ? '取消預覽' : enabled ? '關閉鏡頭' : '開啟鏡頭預覽'}</button>
+    }}><svg aria-hidden="true" className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="12" height="12" rx="2" /><path d="m15 10 6-4v12l-6-4" />{!enabled && !pending ? <path d="m3 3 18 18" /> : null}</svg>{pending ? '取消預覽' : enabled ? '關閉鏡頭' : '開啟鏡頭預覽'}</button>
     <div className="mt-3"><BackgroundBlurControl track={previewTrack} onChange={onBlurChange} /></div>
     <p className="mt-3 text-xs leading-5 text-muted">預覽只有你看得到。若保持鏡頭開啟，進房後會自動連線並開啟鏡頭；麥克風仍保持靜音。背景模糊的選擇也會帶入房間。</p>
     {error ? <p role="alert" className="mt-3 text-sm text-terracotta">{error}</p> : null}

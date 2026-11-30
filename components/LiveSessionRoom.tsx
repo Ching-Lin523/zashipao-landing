@@ -53,8 +53,14 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
       const seconds = Math.max(0, Math.ceil((reference.end - reference.server - (performance.now() - reference.local)) / 1000));
       setRemaining(seconds);
     }, 1000);
-    const { data: { subscription } } = browserAuth().auth.onAuthStateChange(event => {
-      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+    let authUserId: string | null | undefined;
+    const { data: { subscription } } = browserAuth().auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user.id ?? null;
+      // Supabase can emit SIGNED_IN again when the same user returns to this tab.
+      // Keep media mounted unless the actual account changes or signs out.
+      if (event === 'INITIAL_SESSION') { authUserId = nextUserId; return; }
+      if (event !== 'SIGNED_OUT' && nextUserId === authUserId) return;
+      authUserId = nextUserId;
       ++generation.current; setRoom(null); setRetry(value => value + 1);
     });
     window.addEventListener('focus', refresh);
@@ -70,6 +76,8 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
       {loading ? <p role="status">正在確認場次資格…</p> : null}
       {error ? <div role="alert" className="my-4 text-terracotta">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>重新載入</button></div> : null}
       {guidedEnded ? <p role="status">本場已結束，正在帶你預約下一場…</p> : room && (remaining === 0 || room.finished_at) ? <div className="rounded-lg bg-paper p-6"><SessionResult sessionId={sessionId} /></div> : room ? <RoomWorkspace
+        hostName={room.host_name}
+        roomKind={room.guidance_version === 1 ? room.room_kind ?? 'quiet' : undefined}
         title={displaySessionTitle(room.title)}
         phaseLabel={room.guidance_version === 1 ? roomPhaseLabels[phase] : undefined}
         guidance={room.guidance_version === 1 ? <RoomGuidance kind={room.room_kind ?? 'quiet'} phase={phase} hostName={room.host_name} hostFallback={!!room.host_fallback_reason} /> : undefined}

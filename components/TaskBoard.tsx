@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSharedTasks } from "./useSharedTasks";
 import type { Task } from "./taskStore";
 import { TaskSyncStatus } from "./TaskSyncStatus";
-import { Logo } from "./Logo";
+import { ProductHeader } from './ProductHeader';
 import { browserAuth } from "@/lib/supabase/browser";
 import { WeeklyTasks } from "./WeeklyTasks";
 import { TaskSessionBadge } from "./TaskSessionBadge";
@@ -240,22 +239,7 @@ export function TaskBoard() {
 
   return (
     <main className="min-h-screen bg-paper">
-      <header className="sticky top-0 z-40 border-b border-border bg-paper/95 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-[62px] max-w-7xl flex-wrap items-center justify-between gap-3 px-[5%] py-3">
-          <Logo />
-          <nav aria-label="主要導覽" className="flex min-w-0 items-center gap-2 text-sm max-[640px]:w-full max-[640px]:overflow-x-auto max-[640px]:pb-1 [&>a]:shrink-0 [&>a]:whitespace-nowrap [&>a]:min-h-11">
-            <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-border px-4 py-0 font-semibold text-muted no-underline hover:bg-cream" href="/my-sessions">
-              已預約場次
-            </Link>
-            <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-border px-4 py-0 font-semibold text-muted no-underline hover:bg-cream" href="/sessions">
-              可預約場次
-            </Link>
-            <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg bg-terracotta-lt px-4 py-0 font-bold text-terracotta no-underline" href="/tasks">
-              我的待辦清單
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <ProductHeader active="/tasks" />
 
       <div className="mx-auto max-w-6xl px-[5%] py-8 pb-40">
         <section className="mb-5">

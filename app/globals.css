@@ -124,3 +124,79 @@ dialog[open] .sharing-confetti-piece {
   .sharing-confetti { display: none; }
   dialog[open] .sharing-confetti-piece { animation: none; }
 }
+
+/* Mobile rooms: compact two-column video and opt-in tool panels. */
+@media (max-width: 1023px) {
+  .room-page { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+  .room-workspace > header { padding: 12px; gap: 10px; }
+  .room-video-column { padding: 12px; }
+  .room-tile-grid { gap: 8px; }
+  .room-tile-grid > * { min-width: 0; aspect-ratio: 16 / 9; }
+  .room-tile-grid.grid-cols-1 > * { aspect-ratio: 16 / 9; }
+  .room-tile-grid .lk-participant-tile { height: 100%; aspect-ratio: auto; }
+  .room-tools[data-mobile-open="false"] > [role="tabpanel"],
+  .room-tools[data-mobile-open="false"] > .room-tools-close { display: none; }
+  .room-tools[data-mobile-open="true"] { position: fixed; inset: 12dvh 8px calc(140px + env(safe-area-inset-bottom)); z-index: 40; border: 1px solid theme('colors.border.DEFAULT'); border-radius: 8px; box-shadow: 0 8px 30px #0005; }
+  .room-tools .room-chat-slot { height: auto; flex: 1; min-height: 0; }
+  .room-controls-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; padding-bottom: calc(12px + env(safe-area-inset-bottom)); gap: 6px; }
+  .room-controls-bar button { min-height: 44px; padding: 8px; font-size: 12px; white-space: normal; }
+  .room-controls-bar svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .room-controls-bar .room-leave { margin-left: auto; }
+}
+@media (max-width: 1023px) {
+  .room-tools[data-mobile-open="false"] > [role="tablist"] { position: fixed; left: 0; right: 0; bottom: var(--room-controls-height, 80px); z-index: 40; background: theme('colors.paper'); }
+
+  .room-page { padding-bottom: calc(200px + env(safe-area-inset-bottom)); }
+  .room-tools[data-mobile-open="true"] { bottom: var(--room-controls-height, 80px); }
+}
+
+@media (max-width: 1023px) {
+  .room-demo-tile .text-center > p.mt-3 { display: none; }
+}
+
+/* Clear separation: light information and controls, dark video stage. */
+.room-controls-bar { flex-shrink: 0; }
+.room-controls-bar .lk-button,
+.room-controls-bar button[aria-pressed] {
+  border: 1px solid theme('colors.border.DEFAULT');
+  border-radius: 8px;
+  background: theme('colors.paper');
+  color: theme('colors.ink');
+  min-height: 44px;
+}
+.room-controls-bar .lk-button[data-lk-enabled="true"],
+.room-controls-bar button[aria-pressed="true"] {
+  background: theme('colors.forest.DEFAULT');
+  border-color: theme('colors.forest.DEFAULT');
+  color: theme('colors.paper');
+}
+.room-controls-bar button:focus-visible {
+  outline: 2px solid theme('colors.ink');
+  outline-offset: 3px;
+}
+.room-video .lk-participant-tile { border-color: theme('colors.forest.DEFAULT'); }
+.room-video .lk-participant-placeholder { background: theme('colors.forest.DEFAULT'); color: theme('colors.paper'); }
+.room-video .lk-participant-metadata { color: theme('colors.paper'); background: theme('colors.ink'); }
+/* Desktop: five participants use two rows, with a usable minimum tile height. */
+@media (min-width: 1024px) {
+  .room-tile-grid:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .room-tile-grid { grid-auto-rows: minmax(140px, 1fr); flex-shrink: 0; }
+  .room-demo-tile { overflow: hidden; }
+  .room-demo-tile .text-center > p.mt-3 { margin-top: 4px; }
+  .room-demo-tile .text-center > span { width: 40px; height: 40px; font-size: 20px; }
+  .room-workspace-body { overflow: hidden; }
+  .room-workspace > header { gap: 8px; }
+  .room-workspace > header > .basis-full { padding-top: 8px; padding-bottom: 8px; }
+  .room-chat-messages > div { flex-shrink: 0; }
+}
+/* Let shorter desktop windows scroll instead of squeezing the conversation. */
+@media (min-width: 1024px) {
+  .room-page { height: auto; min-height: 100dvh; overflow: visible; }
+  .room-page-inner { height: auto; }
+  .room-workspace { flex: none; }
+  .room-workspace-body { flex: none; min-height: 560px; overflow: visible; }
+  .room-video-column { overflow: visible; }
+  .room-tile-grid { grid-auto-rows: minmax(180px, 1fr); }
+  .room-tools { height: 560px; }
+  .room-controls-bar { position: sticky; bottom: 0; z-index: 30; }
+}

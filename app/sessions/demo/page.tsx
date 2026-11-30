@@ -14,7 +14,7 @@ export default function ParticipantPreview() {
     <Link href="/sessions" className="text-forest underline">← 返回真實場次</Link>
     <p className="my-4 rounded-lg border border-border bg-cream p-3 text-sm text-muted">參加者介面預覽：以下主題、主持人與人數皆為示意，不會建立預約。</p>
     <h1 className="text-3xl font-bold">挑一場，一起開始</h1>
-    <p className="mt-3 text-muted">選擇適合你的共做方式，再帶一件想完成的事來。</p>
+    <p className="mt-3 text-muted">挑一場，帶一件想完成的事來。</p>
     <AvailableSessionsList sessions={sessions} tasks="" failed={false} roomKindsEnabled preview />
   </div></main>;
 }

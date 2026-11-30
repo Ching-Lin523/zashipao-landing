@@ -9,7 +9,7 @@ export function Hero() {
             <span className="block h-2 w-2 bg-terracotta" aria-hidden="true" />
             線上共做空間
           </div>
-          <h1 className="font-sans text-[clamp(4.25rem,8vw,7.4rem)] font-black leading-none text-ink">雜事房</h1>
+          <h1 className="font-serif text-[clamp(4.25rem,8vw,7.4rem)] font-black leading-none text-ink">雜事房</h1>
           <p className="mt-7 font-sans text-[clamp(2rem,4vw,3.65rem)] font-black leading-[1.24] text-ink">
             把生活裡一直拖著的事
             <span className="mx-2 inline-flex size-[.9em] translate-y-[.08em] items-center justify-center rounded-sm bg-terracotta-lt align-baseline text-[.48em] text-terracotta" aria-hidden="true">✓</span>

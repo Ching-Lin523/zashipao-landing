@@ -33,11 +33,6 @@ export function AvailableSessionsList({ sessions, tasks, failed, roomKindsEnable
 
   return (
     <>
-      {roomKindsEnabled ? <div className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="房型說明">
-        <div className="rounded-lg border border-border bg-cream p-4"><h2 className="font-bold">安靜房</h2><p className="mt-1 text-sm leading-6 text-muted">系統引導，文字分享目標後，各自安靜專注。</p></div>
-        <div className="rounded-lg border border-border bg-cream p-4"><h2 className="font-bold">主持房</h2><p className="mt-1 text-sm leading-6 text-muted">主持人帶領開場與收尾，專注時各自做事。</p></div>
-        <p className="text-sm text-muted sm:col-span-2">兩種房都能自由參加，不需要開房資格；最後五分鐘可選擇留下交流。</p>
-      </div> : null}
       {(sessions.length > 1 || roomKindsEnabled) ? <div className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-cream p-4" aria-label="篩選場次">
         {roomKindsEnabled ? <div role="group" aria-label="房型篩選" className="flex flex-wrap gap-1 rounded-full border border-border bg-paper p-1">{[['','全部'],['quiet','安靜房'],['hosted','主持房']].map(([value,label])=><button key={value} type="button" aria-pressed={kind===value} onClick={()=>setKind(value)} className={`min-h-11 rounded-full px-4 text-sm ${kind===value?'bg-forest text-paper':'text-ink'}`}>{label}</button>)}</div> : null}
         <label className="grid gap-1 text-xs font-semibold text-muted">日期
@@ -59,6 +54,14 @@ export function AvailableSessionsList({ sessions, tasks, failed, roomKindsEnable
         </label>
         {date || period || kind ? <button type="button" onClick={() => { setDate(""); setPeriod(""); setKind(""); }} className="min-h-11 px-2 text-sm text-muted underline hover:text-ink">清除篩選</button> : null}
       </div> : null}
+      {roomKindsEnabled && <div className="mt-3 space-y-1 px-1 text-sm leading-6" aria-label="房型說明">
+        <p className="text-ink" aria-live="polite" aria-atomic="true">{kind === 'quiet'
+          ? '用文字分享目標，跟著系統提示，各自安靜專注。'
+          : kind === 'hosted'
+            ? '由主持人帶領開場與收尾，專注時各自做事。'
+            : '安靜房由系統引導；主持房有人帶領開場與收尾。'}</p>
+        <p className="text-muted">最後 5 分鐘可自由選擇留下交流。</p>
+      </div>}
       <StatusProvider>
         <div className="mt-6 grid gap-4">
           {failed ? (

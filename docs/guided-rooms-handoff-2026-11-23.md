@@ -139,3 +139,36 @@
 ## 更新紀錄
 
 2026-11-23｜Codex｜整併房型、交流選擇、彩帶、主持人異動、事件出席對帳與聊天快捷鍵；移除已被新方案取代的取樣說明，明確標註未測試及未部署狀態。
+
+
+## 2026-11-29 更新：Resend 開房通知草稿
+
+Ching 已選擇 Resend。新增 `202611290001_hosting_email_worker.sql`（依賴 202611230001–004）及 `POST /api/hosting/notifications`。本節取代前文「尚無 worker」描述；程式已寫，尚未部署、套用資料庫或寄出真實郵件。
+
+每次排程最多處理一筆。以資料庫鎖及兩分鐘 lease 避免並行領取；只處理具備資格且驗收閘門已開的帳號。收件人從 auth.users 的已驗證 email 取得，不接受瀏覽器提供的地址。首次領取凍結寄件人、收件人、主旨與信文；重試沿用同一 payload 與 delivery_id。帳號 email 改變則轉人工確認，不寄往舊地址。
+
+Resend 接受信件後才記錄 sent_at 和 provider_message_id；此處 sent_at 代表服務商接受，不等於收件匣已收到。尚未串接 delivered／bounce／complaint webhook。
+
+逾時、429、5xx 等可重試錯誤使用指數退避，最多八次；永久錯誤轉 needs_review。Resend 去重保留 24 小時，因此首次嘗試超過 23 小時後停止自動寄送，轉人工對帳，不可直接重置時間或換識別碼重寄。來源：https://resend.com/changelog/idempotency-keys 。資料庫回寫失敗時保留工作，lease 過期後沿用相同 key 重試。
+
+### 啟用設定（只填在伺服器）
+
+- `RESEND_API_KEY`：寄信權限的 Resend key。
+- `HOSTING_EMAIL_FROM`：已驗證網域下的寄件地址，可使用「雜事房 <寄件地址>」。
+- `HOSTING_NOTIFICATION_SECRET`：排程呼叫端點用的獨立驗證密鑰。
+- `HOSTING_EMAIL_ENABLED=true`：寄信開關；先保持未設定或 false。
+- 沿用 `SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SITE_URL`；網站網址需為正確 HTTPS 站點。
+
+先建立 Resend 帳號並驗證自有寄件網域的 DNS，再於隔離資料庫套用 migration 與測試。排程服務需每分鐘以 POST 呼叫 `/api/hosting/notifications`，帶 `Authorization: Bearer <HOSTING_NOTIFICATION_SECRET>`。不能直接把只會 GET 的排程指向這個端點。尚未建立或啟用任何排程。
+
+驗收項目：未授權拒絕、閘門關閉不寄、同筆並行領取、服務商成功但資料庫回寫失敗、逾時與429重試、超過23小時停止、收件人變更／刪除、信件連結及實際收信。TypeScript 檢查通過；資料庫與真實寄送未測試。對 needs_review 的處理需要管理者先查 Resend 紀錄，寄信失敗不能撤銷開房資格。
+
+## 2026-11-29 本機隔離驗證結果
+
+已確認尚無獨立 Supabase 測試專案。使用 PGlite 記憶體 PostgreSQL、`tests/fixtures/hosting-base.sql` 最小相容資料結構及虛構帳號，實際載入四份房型 migration 與寄信 worker migration；`tests/hosting-database.cjs` 共 20 項檢查通過。
+
+涵蓋：事件反序、重送不重複計秒、重疊連線合併、關閉閘門不解鎖、五堂解鎖且僅建立一筆通知、未滿40分鐘不算、從已驗證帳號取收件人、有效lease不重領、固定重試內容及key、舊lease不可回寫、接受後不重寄、超過去重時限轉人工、authenticated不可領信、跨帳號出席RLS及刪帳號清除通知。
+
+執行方式：另行安裝 @electric-sql/pglite 後，以 `PGLITE_MODULE=<套件絕對路徑> node tests/hosting-database.cjs` 執行。測試不讀 env、不連線遠端、不寄信；未更動專案 package dependencies。
+
+限制：最小fixture不是 production schema，其中既有房間查詢為stub；未驗證完整 booking/task migration 相容性、真正多連線鎖競爭、Supabase Auth/PostgREST 整合、LiveKit webhook、排程或自動通知實際收信。不可據此直接開啟正式資格閘門。下一步須建立獨立 Supabase 測試專案後再進行完整整合。

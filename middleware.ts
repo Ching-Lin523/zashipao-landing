@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const protectedPath = ['/tasks', '/my-sessions', '/sessions/book'].includes(request.nextUrl.pathname) || ((request.nextUrl.pathname.startsWith('/sessions/waiting/') || request.nextUrl.pathname.startsWith('/sessions/room/')) && !request.nextUrl.pathname.endsWith('/demo'));
   if (!user && protectedPath) {
-    const url = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3002');
+    const url = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin);
     url.pathname = '/login';
     url.search = '';
     url.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search);

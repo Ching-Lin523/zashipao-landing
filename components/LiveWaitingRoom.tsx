@@ -50,8 +50,14 @@ export function LiveWaitingRoom({ sessionId }: { sessionId: string }) {
       setSeconds(Math.max(0, Math.ceil((reference.start - now) / 1000)));
     }, 1000);
     window.addEventListener('focus', refresh);
-    const { data: { subscription } } = browserAuth().auth.onAuthStateChange((event) => {
-      if (event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") return;
+    let authUserId: string | null | undefined;
+    const { data: { subscription } } = browserAuth().auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user.id ?? null;
+      // Supabase can emit SIGNED_IN again when the same user returns to this tab.
+      // Keep media mounted unless the actual account changes or signs out.
+      if (event === 'INITIAL_SESSION') { authUserId = nextUserId; return; }
+      if (event !== 'SIGNED_OUT' && nextUserId === authUserId) return;
+      authUserId = nextUserId;
       if (active) { active = false; setData(null); reference = null; setRetry(value => value + 1); }
     });
     return () => { active = false; clearInterval(poll); clearInterval(clock); window.removeEventListener('focus', refresh); subscription.unsubscribe(); };
