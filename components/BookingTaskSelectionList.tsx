@@ -117,7 +117,7 @@ export function BookingTaskSelectionList({
               <span className="min-w-0">
                 <span className="block font-medium text-ink">{group.title}</span>
                 <span className="mt-1 block text-xs leading-relaxed text-muted">
-                  {group.period} · {group.isCurrent ? '目前期間' : '本場已選的過去期間'} · {group.tasks.length} 次未完成{selectedInGroup ? ` · 已選 ${selectedInGroup} 次` : ''}
+                  {group.period} · {group.isCurrent ? '目前期間' : '過往期間'} · {group.tasks.length} 次未完成{selectedInGroup ? ` · 已選 ${selectedInGroup} 次` : ''}
                 </span>
               </span>
               <span aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-transform group-open:rotate-180 group-hover:bg-cream">
