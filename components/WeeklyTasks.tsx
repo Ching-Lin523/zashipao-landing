@@ -121,6 +121,27 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     {error ? <p role="alert" className="mt-3 text-sm text-terracotta">{error} <button type="button" className="underline" onClick={() => setRevision(value => value + 1)}>重新載入</button></p> : null}
     {!ready && !error ? <p role="status" className="mt-3 text-sm text-muted">正在準備重複待辦…</p> : null}
     <div className="mt-4 space-y-3">{goals.map(goal => {
+      const upcoming = viewDate < goal.starts_on;
+      const stopped = !!goal.stopped_at;
+      if (upcoming) return <article key={goal.id} className="rounded-lg border border-border bg-cream p-3">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1 px-2 py-2">
+            <p className="truncate text-[.95rem] font-bold leading-relaxed text-ink">{goal.title}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</p>
+            <p className="mt-2 text-sm font-semibold text-forest">將於 {shortDate(goal.starts_on)} 開始</p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={`刪除 ${goal.title}`}
+            title="刪除"
+            onClick={() => void deleteGoal(goal)}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#FCEBEB] hover:text-[#E24B4A] focus-visible:outline-terracotta disabled:opacity-50"
+          >
+            <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
+          </button>
+        </div>
+      </article>;
       const occurrences = tasks
         .filter(task => (task.recurringGoalId ?? task.weeklyGoalId) === goal.id)
         .filter(task => {
@@ -133,7 +154,6 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       const target = occurrences.length || goal.target_count;
       const progress = Math.min(100, Math.round(completed / Math.max(1, target) * 100));
       const first = occurrences[0];
-      const stopped = !!goal.stopped_at;
       const expanded = expandedIds.has(goal.id);
       return <article key={goal.id} className="rounded-lg border border-border bg-cream p-3">
         <div className="flex items-start gap-2">
