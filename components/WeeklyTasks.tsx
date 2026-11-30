@@ -55,6 +55,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
   const [editUnit, setEditUnit] = useState<RecurrenceUnit>('week');
   const [editInterval, setEditInterval] = useState(1);
   const [editTarget, setEditTarget] = useState(1);
+  const [editStartsOn, setEditStartsOn] = useState(localDate);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +93,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     setEditUnit(goal.cadence_unit);
     setEditInterval(goal.interval_count);
     setEditTarget(goal.target_count);
+    setEditStartsOn(localDate());
     setNotice('');
   }
 
@@ -101,12 +103,13 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     setBusy(true);
     setError('');
     try {
-      const { data, error: updateError } = await browserAuth().rpc('update_recurring_goal', {
+      const { data, error: updateError } = await browserAuth().rpc('update_recurring_goal_v2', {
         p_goal_id: goal.id,
         p_title: editTitle.trim(),
         p_cadence_unit: editUnit,
         p_interval_count: editInterval,
         p_target_count: editTarget,
+        p_starts_on: editStartsOn,
         p_ends_on: goal.ends_on,
         p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || goal.time_zone || 'UTC'
       });
@@ -146,11 +149,13 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         <h2 className="text-xl font-black text-ink">重複待辦</h2>
         <p className="mt-1 text-sm text-muted">每個規則依自己的日期區間計算。</p>
       </div>
-      <label className="grid gap-1 text-xs font-semibold text-muted">查看日期
-        <input type="date" value={viewDate} onChange={event => setViewDate(event.target.value)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
-      </label>
+      <div className="grid justify-items-start gap-1 sm:justify-items-end">
+        <label className="grid gap-1 text-xs font-semibold text-muted">查看日期
+          <input type="date" value={viewDate} onChange={event => setViewDate(event.target.value)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
+        </label>
+        {viewDate !== localDate() ? <button type="button" onClick={() => setViewDate(localDate())} className="text-sm font-bold text-forest underline">回到今天</button> : null}
+      </div>
     </div>
-    {viewDate !== localDate() ? <button type="button" onClick={() => setViewDate(localDate())} className="mt-2 text-sm font-bold text-forest underline">回到今天</button> : null}
     {notice ? <p role="status" className="mt-3 text-sm text-forest">{notice}</p> : null}
     {error ? <p role="alert" className="mt-3 text-sm text-terracotta">{error} <button type="button" className="underline" onClick={() => setRevision(value => value + 1)}>重新載入</button></p> : null}
     {!ready && !error ? <p role="status" className="mt-3 text-sm text-muted">正在準備重複待辦…</p> : null}
@@ -179,20 +184,24 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
             <button type="button" disabled={busy} onClick={() => void stopGoal(goal)} className="text-muted underline">停止重複</button>
           </div> : null}
         </div>
-        {editingId === goal.id ? <form onSubmit={event => void saveRule(event, goal)} className="mt-4 grid grid-cols-2 gap-3 border-y border-border py-4 max-[640px]:grid-cols-1">
-          <label className="col-span-2 grid gap-1 text-xs font-bold text-muted max-[640px]:col-span-1">名稱
+        {editingId === goal.id ? <form onSubmit={event => void saveRule(event, goal)} className="mt-4 grid grid-cols-3 gap-3 border-y border-border py-4 max-[760px]:grid-cols-1">
+          <label className="col-span-3 grid gap-1 text-xs font-bold text-muted max-[760px]:col-span-1">名稱
             <input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={200} required className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-muted">重複單位
-            <select value={editUnit} onChange={event => setEditUnit(event.target.value as RecurrenceUnit)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink"><option value="day">天</option><option value="week">週</option><option value="month">月</option></select>
-          </label>
-          <label className="grid gap-1 text-xs font-bold text-muted">每隔
-            <input type="number" min={1} max={12} value={editInterval} onChange={event => setEditInterval(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
+          <label className="grid gap-1 text-xs font-bold text-muted">重複頻率
+            <span className="flex min-h-11 items-center rounded-lg border border-border bg-white pl-3">
+              <span className="text-sm font-normal text-muted">每</span>
+              <input type="number" min={1} max={12} value={editInterval} onChange={event => setEditInterval(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} aria-label="重複間隔" className="min-w-0 flex-1 bg-transparent px-2 text-center text-sm text-ink outline-none" />
+              <select value={editUnit} onChange={event => setEditUnit(event.target.value as RecurrenceUnit)} aria-label="重複單位" className="min-h-11 rounded-r-[7px] border-0 border-l border-border bg-cream px-3 text-sm font-bold text-ink outline-none"><option value="day">天</option><option value="week">週</option><option value="month">月</option></select>
+            </span>
           </label>
           <label className="grid gap-1 text-xs font-bold text-muted">每段期間完成次數
             <input type="number" min={1} max={100} value={editTarget} onChange={event => setEditTarget(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
           </label>
-          <div className="flex items-end gap-2">
+          <label className="grid gap-1 text-xs font-bold text-muted">新規則開始日
+            <input type="date" min={localDate()} value={editStartsOn} onChange={event => setEditStartsOn(event.target.value || localDate())} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
+          </label>
+          <div className="col-span-3 flex items-end gap-2 max-[760px]:col-span-1">
             <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-forest px-4 text-sm font-bold text-white">儲存未來規則</button>
             <button type="button" onClick={() => setEditingId(null)} className="min-h-11 px-2 text-sm text-muted">取消</button>
           </div>

@@ -100,6 +100,38 @@ begin
 end;
 $$;
 
+do $$
+declare
+  v_goal_id uuid;
+  v_today date := (clock_timestamp() at time zone 'UTC')::date;
+  v_skipped_date date;
+  v_effective date;
+  v_count integer;
+begin
+  select id into v_goal_id from public.recurring_goals
+    where user_id = auth.uid() and title = '運動';
+
+  -- Materializing a far-future period must not delay an edited rule past all
+  -- the unmaterialized periods between today and that date.
+  perform public.ensure_recurring_tasks(v_today + 28);
+  v_effective := public.update_recurring_goal_v2(
+    v_goal_id, '運動', 'week', 1, 2, v_today, null, 'UTC'
+  );
+  if v_effective <> v_today then
+    raise exception 'edited rule should take effect today, got %', v_effective;
+  end if;
+
+  v_skipped_date := v_today + 14;
+  perform public.ensure_recurring_tasks(v_skipped_date);
+  select count(*) into v_count from public.tasks
+    where user_id = auth.uid() and recurring_goal_id = v_goal_id
+      and v_skipped_date between period_start and period_end;
+  if v_count <> 2 then
+    raise exception 'edited rule failed to fill skipped period: % occurrences', v_count;
+  end if;
+end;
+$$;
+
 select public.stop_recurring_goal((
   select id from public.recurring_goals where user_id = auth.uid() and title = '讀書一小時'
 ));

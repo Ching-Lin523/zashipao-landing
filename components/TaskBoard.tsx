@@ -108,6 +108,7 @@ export function TaskBoard() {
   const [recurrenceUnit, setRecurrenceUnit] = useState<RecurrenceUnit>("week");
   const [recurrenceInterval, setRecurrenceInterval] = useState(1);
   const [recurrenceTarget, setRecurrenceTarget] = useState(3);
+  const [recurrenceStart, setRecurrenceStart] = useState(localDate);
   const [creatingRecurring, setCreatingRecurring] = useState(false);
   const [createError, setCreateError] = useState("");
   const [weeklyRefresh, setWeeklyRefresh] = useState(0);
@@ -238,7 +239,7 @@ export function TaskBoard() {
           p_cadence_unit: recurrenceUnit,
           p_interval_count: recurrenceInterval,
           p_target_count: recurrenceTarget,
-          p_starts_on: localDate(),
+          p_starts_on: recurrenceStart,
           p_ends_on: null,
           p_time_zone: timeZone
         });
@@ -360,23 +361,10 @@ export function TaskBoard() {
 
           {taskKind === "recurring" ? (
             <div className="mt-4 border-t border-border pt-4">
-              <div className="grid grid-cols-[minmax(120px,1fr)_minmax(120px,1fr)_minmax(140px,1fr)] gap-3 max-[640px]:grid-cols-1">
-                <label className="block">
-                  <span className="mb-1 block text-xs font-bold text-muted">重複單位</span>
-                  <select
-                    value={recurrenceUnit}
-                    disabled={creatingRecurring}
-                    onChange={event => { setRecurrenceUnit(event.target.value as RecurrenceUnit); setCreateError(""); }}
-                    className="h-12 w-full rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm text-ink"
-                  >
-                    <option value="day">天</option>
-                    <option value="week">週</option>
-                    <option value="month">月</option>
-                  </select>
-                </label>
+              <div className="grid grid-cols-[minmax(180px,1.2fr)_minmax(140px,1fr)_minmax(150px,1fr)] gap-3 max-[640px]:grid-cols-1">
                 <label className="block">
                   <span className="mb-1 block text-xs font-bold text-muted">每隔多久</span>
-                  <span className="flex h-12 items-center gap-2 rounded-xl border-[1.5px] border-border bg-cream px-3">
+                  <span className="flex h-12 items-center rounded-xl border-[1.5px] border-border bg-cream pl-3">
                     <span className="text-sm text-muted">每</span>
                     <input
                       type="number"
@@ -385,10 +373,20 @@ export function TaskBoard() {
                       value={recurrenceInterval}
                       disabled={creatingRecurring}
                       onChange={event => { setRecurrenceInterval(Math.max(1, Math.min(12, Number(event.target.value) || 1))); setCreateError(""); }}
-                      className="min-w-0 flex-1 bg-transparent text-center text-sm font-bold text-ink outline-none"
+                      className="min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-bold text-ink outline-none"
                       aria-label="重複間隔"
                     />
-                    <span className="text-sm text-muted">{recurrenceUnitLabel[recurrenceUnit]}</span>
+                    <select
+                      value={recurrenceUnit}
+                      disabled={creatingRecurring}
+                      onChange={event => { setRecurrenceUnit(event.target.value as RecurrenceUnit); setCreateError(""); }}
+                      aria-label="重複單位"
+                      className="h-full rounded-r-[10px] border-0 border-l border-border bg-white px-3 text-sm font-bold text-ink outline-none"
+                    >
+                      <option value="day">天</option>
+                      <option value="week">週</option>
+                      <option value="month">月</option>
+                    </select>
                   </span>
                 </label>
                 <label className="block">
@@ -407,6 +405,17 @@ export function TaskBoard() {
                     />
                     <span className="text-sm text-muted">次</span>
                   </span>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-muted">開始日期</span>
+                  <input
+                    type="date"
+                    min={localDate()}
+                    value={recurrenceStart}
+                    disabled={creatingRecurring}
+                    onChange={event => { setRecurrenceStart(event.target.value || localDate()); setCreateError(""); }}
+                    className="h-12 w-full rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm text-ink outline-none focus:border-terracotta"
+                  />
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 max-[640px]:items-stretch">
