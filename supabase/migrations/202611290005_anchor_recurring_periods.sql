@@ -52,9 +52,11 @@ declare
 begin
   with corrected as (
     select
+      t.user_id,
       t.id,
       period.period_start,
-      least(period.period_end, coalesce(g.ends_on, period.period_end)) as period_end
+      least(period.period_end, coalesce(g.ends_on, period.period_end)) as period_end,
+      case when t.weekly_goal_id is not null then period.period_start end as occurrence_week
     from public.tasks t
     join public.recurring_goals g on g.id = t.recurring_goal_id and g.user_id = t.user_id
     cross join lateral public.recurring_period_for(
@@ -63,13 +65,17 @@ begin
       g.starts_on,
       greatest(t.period_end, g.starts_on)
     ) period
+    where t.period_end >= g.starts_on
   )
   update public.tasks t
   set period_start = corrected.period_start,
-      period_end = corrected.period_end
+      period_end = corrected.period_end,
+      occurrence_week = corrected.occurrence_week
   from corrected
-  where t.id = corrected.id
-    and (t.period_start, t.period_end) is distinct from (corrected.period_start, corrected.period_end);
+  where t.user_id = corrected.user_id
+    and t.id = corrected.id
+    and (t.period_start, t.period_end, t.occurrence_week)
+      is distinct from (corrected.period_start, corrected.period_end, corrected.occurrence_week);
   get diagnostics v_updated = row_count;
   return v_updated;
 end;
