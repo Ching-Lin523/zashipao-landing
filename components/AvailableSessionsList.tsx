@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { PublicSession } from "@/lib/publicSessions";
 import { formatSessionDate, formatSessionTime, timeZoneAbbreviation } from "@/lib/timeZone";
 import { SessionBookingAction, SessionBookingStatus, useSessionBookingStatus } from "./SessionBookingStatus";
 import { useTimeZone } from "./TimeZoneProvider";
 
-export function AvailableSessionsList({ sessions, tasks, failed }: {
+export function AvailableSessionsList({ sessions, tasks, failed, roomKindsEnabled = false, preview = false }: {
   sessions: PublicSession[];
   tasks: string;
   failed: boolean;
+  roomKindsEnabled?: boolean;
+  preview?: boolean;
 }) {
+  const StatusProvider = preview ? Fragment : SessionBookingStatus;
+  const [previewMessage, setPreviewMessage] = useState('');
   const { timeZone } = useTimeZone();
+  const [kind, setKind] = useState('');
   const [date, setDate] = useState("");
   const [period, setPeriod] = useState("");
   const dateKey = (value: string) => new Intl.DateTimeFormat("en-CA", {
@@ -19,6 +24,7 @@ export function AvailableSessionsList({ sessions, tasks, failed }: {
   }).format(new Date(value));
   const dates = useMemo(() => Array.from(new Set(sessions.map(session => dateKey(session.starts_at)))), [sessions, timeZone]);
   const filtered = sessions.filter(session => {
+    if (kind && (session.guidance_version !== 1 || session.room_kind !== kind)) return false;
     if (date && dateKey(session.starts_at) !== date) return false;
     if (!period) return true;
     const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date(session.starts_at)));
@@ -27,9 +33,15 @@ export function AvailableSessionsList({ sessions, tasks, failed }: {
 
   return (
     <>
-      {sessions.length > 1 ? <div className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-cream p-4" aria-label="篩選場次">
+      {roomKindsEnabled ? <div className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="房型說明">
+        <div className="rounded-lg border border-border bg-cream p-4"><h2 className="font-bold">安靜房</h2><p className="mt-1 text-sm leading-6 text-muted">系統引導，文字分享目標後，各自安靜專注。</p></div>
+        <div className="rounded-lg border border-border bg-cream p-4"><h2 className="font-bold">主持房</h2><p className="mt-1 text-sm leading-6 text-muted">主持人帶領開場與收尾，專注時各自做事。</p></div>
+        <p className="text-sm text-muted sm:col-span-2">兩種房都能自由參加，不需要開房資格；最後五分鐘可選擇留下交流。</p>
+      </div> : null}
+      {(sessions.length > 1 || roomKindsEnabled) ? <div className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-border bg-cream p-4" aria-label="篩選場次">
+        {roomKindsEnabled ? <div role="group" aria-label="房型篩選" className="flex flex-wrap gap-1 rounded-full border border-border bg-paper p-1">{[['','全部'],['quiet','安靜房'],['hosted','主持房']].map(([value,label])=><button key={value} type="button" aria-pressed={kind===value} onClick={()=>setKind(value)} className={`min-h-11 rounded-full px-4 text-sm ${kind===value?'bg-forest text-paper':'text-ink'}`}>{label}</button>)}</div> : null}
         <label className="grid gap-1 text-xs font-semibold text-muted">日期
-          <select value={date} onChange={event => setDate(event.target.value)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink">
+          <select value={date} onChange={event => setDate(event.target.value)} className="min-h-11 rounded-lg border border-border bg-paper px-3 text-sm text-ink">
             <option value="">全部日期</option>
             {dates.map(value => {
               const session = sessions.find(item => dateKey(item.starts_at) === value)!;
@@ -38,16 +50,16 @@ export function AvailableSessionsList({ sessions, tasks, failed }: {
           </select>
         </label>
         <label className="grid gap-1 text-xs font-semibold text-muted">時段
-          <select value={period} onChange={event => setPeriod(event.target.value)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink">
+          <select value={period} onChange={event => setPeriod(event.target.value)} className="min-h-11 rounded-lg border border-border bg-paper px-3 text-sm text-ink">
             <option value="">全部時段</option>
             <option value="morning">上午</option>
             <option value="afternoon">下午</option>
             <option value="evening">晚上</option>
           </select>
         </label>
-        {date || period ? <button type="button" onClick={() => { setDate(""); setPeriod(""); }} className="min-h-11 px-2 text-sm text-muted underline hover:text-ink">清除篩選</button> : null}
+        {date || period || kind ? <button type="button" onClick={() => { setDate(""); setPeriod(""); setKind(""); }} className="min-h-11 px-2 text-sm text-muted underline hover:text-ink">清除篩選</button> : null}
       </div> : null}
-      <SessionBookingStatus>
+      <StatusProvider>
         <div className="mt-6 grid gap-4">
           {failed ? (
             <div role="alert" className="rounded-lg border border-border bg-paper p-6">
@@ -57,23 +69,26 @@ export function AvailableSessionsList({ sessions, tasks, failed }: {
           ) : sessions.length === 0 ? (
             <p className="rounded-lg border border-border bg-paper p-6 text-muted">目前沒有即將開始的公開場次，請稍後再來看看。</p>
           ) : filtered.length === 0 ? (
-            <p className="rounded-lg border border-border bg-paper p-6 text-muted">這個日期與時段目前沒有場次。請調整篩選條件。</p>
+            <p className="rounded-lg border border-border bg-paper p-6 text-muted">沒有符合目前條件的場次。請調整房型、日期或時段。</p>
           ) : filtered.map(session => (
             <article key={session.id} className="flex flex-wrap items-center justify-between gap-5 rounded-lg border border-border bg-paper p-6">
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm text-muted">{formatSessionDate(session.starts_at, timeZone)}</p>
-                {session.guidance_version === 1 ? <p className="mt-2 text-sm text-forest">{session.room_kind === 'hosted' ? `♛ ${session.host_name || '夥伴'} 帶領` : '自主共做 · 系統引導'} · 共 55 分鐘（含交流）</p> : null}
-                <h2 className="mt-2 text-2xl font-black">{session.title}</h2>
+                {session.guidance_version === 1 ? <p className="mt-2 text-sm text-forest">{session.room_kind === 'hosted' ? `主持房 · ♛ ${session.host_name || '夥伴'} 帶領` : '安靜房 · 系統引導'} · 共 55 分鐘（含交流）</p> : null}
+                <h2 className="mt-2 break-words text-2xl font-black">{session.title}</h2>
                 <p className="mt-2 text-muted">{formatSessionTime(session.starts_at, timeZone)}–{formatSessionTime(session.ends_at, timeZone)} {timeZoneAbbreviation(timeZone, session.starts_at)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <SessionCapacity session={session} />
-                <SessionBookingAction sessionId={session.id} full={session.booked_count >= session.capacity} tasks={tasks} />
+                {preview ? <>
+                  <span className="text-sm text-muted">{session.booked_count} / {session.capacity} 人 · 示意</span>
+                  <button type="button" disabled={session.booked_count >= session.capacity} onClick={()=>setPreviewMessage(`你選擇了「${session.title}」。正式流程下一步會選擇自己的待辦，再確認預約；此處不會建立預約。`)} className="min-h-11 rounded-lg bg-coral px-5 py-2 font-bold text-ink disabled:bg-cream disabled:text-muted">{session.booked_count >= session.capacity ? '已額滿' : '預約這場 →'}</button>
+                </> : <><SessionCapacity session={session} /><SessionBookingAction sessionId={session.id} full={session.booked_count >= session.capacity} tasks={tasks} /></>}
               </div>
             </article>
           ))}
         </div>
-      </SessionBookingStatus>
+      </StatusProvider>
+      {previewMessage ? <p role="status" className="mt-4 rounded-lg border border-forest bg-cream p-4 text-sm leading-6">{previewMessage}</p> : null}
     </>
   );
 }

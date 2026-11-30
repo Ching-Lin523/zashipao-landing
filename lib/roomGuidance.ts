@@ -9,7 +9,7 @@ export function roomPhase(startsAt: string, now: number): RoomPhase {
   if (elapsed < 3300) return 'closing';
   return 'ended';
 }
-export const roomKindLabels: Record<RoomKind, string> = { quiet: '自主共做', hosted: '有人帶領' };
+export const roomKindLabels: Record<RoomKind, string> = { quiet: '安靜房', hosted: '主持房' };
 export const roomPhaseLabels: Record<RoomPhase, string> = {
   opening: '分享目標', focus: '各自專注', sharing: '自由交流', closing: '即將結束', ended: '本場結束',
 };

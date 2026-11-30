@@ -63,17 +63,17 @@ body {
 
 /* Scope LiveKit styling to the actual room; keep device controls functional. */
 .room-video [data-lk-theme="default"] {
-  --lk-bg: #171412;
-  --lk-bg2: #26221f;
-  --lk-fg: #fff;
-  --lk-accent-bg: #4a7260;
-  --lk-accent-fg: #fff;
+  --lk-bg: theme('colors.ink');
+  --lk-bg2: theme('colors.ink');
+  --lk-fg: theme('colors.paper');
+  --lk-accent-bg: theme('colors.forest.DEFAULT');
+  --lk-accent-fg: theme('colors.paper');
 }
 .room-video .lk-participant-tile {
-  background: #26221f;
+  background: theme('colors.ink');
 }
 .room-video .lk-button {
-  border-radius: 999px;
+  border-radius: 8px;
   min-height: 44px;
 }
 .room-video .lk-participant-name {
@@ -108,4 +108,19 @@ body {
 }
 @media (min-width: 1024px) {
   .room-page-inner > section:has(.room-workspace) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+}
+
+/* A single, decorative celebration when the optional conversation opens. */
+dialog[open] .sharing-confetti-piece {
+  animation: sharing-confetti-fall 1800ms ease-out var(--confetti-delay) both;
+}
+@keyframes sharing-confetti-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  75% { opacity: .85; }
+  100% { transform: translate3d(var(--confetti-drift), 78px, 0) rotate(var(--confetti-turn)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sharing-confetti { display: none; }
+  dialog[open] .sharing-confetti-piece { animation: none; }
 }

@@ -1,3 +1,4 @@
+import { HostingEntry } from "@/components/HostingEntry";
 import { AccountMenu } from "@/components/AccountMenu";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
@@ -30,11 +31,11 @@ export default async function SessionsPage({ searchParams }: { searchParams: { t
       </header>
       <div className="mx-auto max-w-6xl px-[5%] py-8">
         <BookingFlowSteps current={1} selectedTaskCount={tasks ? tasks.split(",").length : 0} />
-        <h1 className="text-4xl font-black">可預約場次</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-4xl font-black">可預約場次</h1>{process.env.GUIDED_ROOMS_ENABLED === 'true' ? <HostingEntry /> : null}</div>
         <p className="mt-3 text-muted">先挑一個你願意出現的時段。選好後，再決定這場要處理哪些事。</p>
         {tasks ? <p className="mt-4 rounded-xl bg-forest-lt p-3 text-sm text-forest">你已選好 {tasks.split(",").length} 件待辦。選擇場次後仍可調整。</p> : null}
-        {process.env.GUIDED_ROOMS_ENABLED === 'true' ? <Link href="/sessions/new" className="mt-4 inline-block rounded-lg border border-border px-4 py-3 text-forest">開一場雜事房</Link> : null}
-        <AvailableSessionsList sessions={sessions} tasks={tasks} failed={failed} />
+
+        <AvailableSessionsList roomKindsEnabled={process.env.GUIDED_ROOMS_ENABLED === 'true'} sessions={sessions} tasks={tasks} failed={failed} />
       </div>
     </main>
   );
