@@ -24,7 +24,7 @@ export function AvailableSessionsList({ sessions, tasks, failed, roomKindsEnable
   }).format(new Date(value));
   const dates = useMemo(() => Array.from(new Set(sessions.map(session => dateKey(session.starts_at)))), [sessions, timeZone]);
   const filtered = sessions.filter(session => {
-    if (kind && (session.guidance_version !== 1 || session.room_kind !== kind)) return false;
+    if (kind && (session.room_kind ?? 'quiet') !== kind) return false;
     if (date && dateKey(session.starts_at) !== date) return false;
     if (!period) return true;
     const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date(session.starts_at)));
@@ -60,7 +60,7 @@ export function AvailableSessionsList({ sessions, tasks, failed, roomKindsEnable
           : kind === 'hosted'
             ? '由主持人帶領開場與收尾，專注時各自做事。'
             : '安靜房由系統引導；主持房有人帶領開場與收尾。'}</p>
-        <p className="text-muted">最後 5 分鐘可自由選擇留下交流。</p>
+        <p className="text-muted">有系統引導的場次，最後 5 分鐘可自由選擇留下交流。</p>
       </div>}
       <StatusProvider>
         <div className="mt-6 grid gap-4">
@@ -77,7 +77,7 @@ export function AvailableSessionsList({ sessions, tasks, failed, roomKindsEnable
             <article key={session.id} className="flex flex-wrap items-center justify-between gap-5 rounded-lg border border-border bg-paper p-6">
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-muted">{formatSessionDate(session.starts_at, timeZone)}</p>
-                {session.guidance_version === 1 ? <p className="mt-2 text-sm text-forest">{session.room_kind === 'hosted' ? `主持房 · ♛ ${session.host_name || '夥伴'} 帶領` : '安靜房 · 系統引導'} · 共 55 分鐘（含交流）</p> : null}
+                {(roomKindsEnabled || session.guidance_version === 1) ? <p className="mt-2 text-sm text-forest">{session.room_kind === 'hosted' ? `主持房 · ♛ ${session.host_name || '夥伴'} 帶領` : session.guidance_version === 1 ? '安靜房 · 系統引導' : '安靜房 · 各自專注'}{session.guidance_version === 1 ? ' · 共 55 分鐘（含交流）' : ''}</p> : null}
                 <h2 className="mt-2 break-words text-2xl font-black">{session.title}</h2>
                 <p className="mt-2 text-muted">{formatSessionTime(session.starts_at, timeZone)}–{formatSessionTime(session.ends_at, timeZone)} {timeZoneAbbreviation(timeZone, session.starts_at)}</p>
               </div>
