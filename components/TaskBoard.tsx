@@ -13,19 +13,6 @@ import { TaskSessionBadge } from "./TaskSessionBadge";
 type TaskStatus = "overdue" | "urgent" | "open";
 type RecurrenceUnit = "day" | "week" | "month";
 
-const recurrenceUnitLabel: Record<RecurrenceUnit, string> = {
-  day: "天",
-  week: "週",
-  month: "月"
-};
-
-function recurrenceSummary(unit: RecurrenceUnit, interval: number, target: number) {
-  const cadence = interval === 1
-    ? { day: "每天", week: "每週", month: "每月" }[unit]
-    : unit === "month" ? `每 ${interval} 個月` : `每 ${interval} ${recurrenceUnitLabel[unit]}`;
-  return `${cadence}，這段期間完成 ${target} 次`;
-}
-
 function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -396,11 +383,7 @@ export function TaskBoard() {
                   />
                 </label>
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 max-[640px]:items-stretch">
-                <div className="min-w-0 flex-1 text-sm">
-                  <p className="font-bold text-forest">{recurrenceSummary(recurrenceUnit, recurrenceInterval, recurrenceTarget)}</p>
-                  <p className="mt-1 text-muted">建立後會依日期區間產生可逐次勾選的待辦</p>
-                </div>
+              <div className="mt-3 flex justify-end">
                 <button
                   disabled={creatingRecurring}
                   className="min-h-12 min-w-28 rounded-lg bg-terracotta px-6 text-base font-bold text-ink transition-colors hover:bg-terracotta-d disabled:cursor-not-allowed disabled:bg-border disabled:text-light max-[640px]:w-full"

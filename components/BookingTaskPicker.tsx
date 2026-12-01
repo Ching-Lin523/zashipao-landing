@@ -50,14 +50,14 @@ export function BookingTaskPicker({ bookingId, taskIds, disabled, onSaved }: {
           setNotice('新待辦已存進我的待辦清單並勾選。按「儲存」後才會加入本場；取消編輯仍會保留新待辦。');
         } finally { addLock.current = false; setAdding(false); }
       }}>
-        <label htmlFor={`booking-new-task-${bookingId}`} className="mb-2 block text-sm font-bold">新增待辦</label>
+        <label htmlFor={`booking-new-task-${bookingId}`} className="mb-2 block text-sm font-bold">新增一次性待辦</label>
         <div className="flex flex-wrap gap-2">
           <input id={`booking-new-task-${bookingId}`} autoFocus value={title} onChange={event => setTitle(event.target.value)} required className="min-h-11 min-w-0 flex-1 rounded-lg border border-border px-3 text-sm" placeholder="例如：買電池、預約看診" />
           <button type="submit" disabled={!title.trim()} className="rounded-full bg-forest px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{adding ? '新增中…' : '新增並勾選'}</button>
           <button type="button" className="px-3 py-2 text-sm text-muted" onClick={() => { setShowNew(false); setTitle(''); }}>收起</button>
         </div>
         <p className="mt-2 text-xs text-muted">會存進我的待辦清單；本場預約需再按下方「儲存」。</p>
-      </form> : <button type="button" className="mb-4 min-h-11 text-sm font-bold text-terracotta" onClick={() => setShowNew(true)}>＋新增待辦</button>}
+      </form> : <button type="button" className="mb-4 min-h-11 text-sm font-bold text-terracotta" onClick={() => setShowNew(true)}>＋新增一次性待辦</button>}
       {notice ? <p role="status" className="mb-3 text-sm text-forest">{notice}</p> : null}
       {error ? <p role="alert" className="my-3 text-sm text-terracotta">{error}</p> : null}
       <div className="flex gap-3">

@@ -25,15 +25,27 @@ begin
   end if;
 
   select period_start, period_end into v_start, v_end
+    from public.recurring_period_for('week', 1, date '2026-11-29', date '2026-11-29');
+  if (v_start, v_end) is distinct from (date '2026-11-29', date '2026-12-05') then
+    raise exception 'custom weekly start mismatch: % - %', v_start, v_end;
+  end if;
+
+  select period_start, period_end into v_start, v_end
     from public.recurring_period_for('month', 2, date '2026-01-31', date '2026-02-15');
-  if (v_start, v_end) is distinct from (date '2026-01-01', date '2026-02-28') then
+  if (v_start, v_end) is distinct from (date '2026-01-31', date '2026-03-30') then
     raise exception 'two-month period mismatch: % - %', v_start, v_end;
   end if;
 
   select period_start, period_end into v_start, v_end
     from public.recurring_period_for('month', 1, date '2028-01-31', date '2028-02-29');
-  if (v_start, v_end) is distinct from (date '2028-02-01', date '2028-02-29') then
+  if (v_start, v_end) is distinct from (date '2028-02-29', date '2028-03-30') then
     raise exception 'leap-month period mismatch: % - %', v_start, v_end;
+  end if;
+
+  select period_start, period_end into v_start, v_end
+    from public.recurring_period_for('month', 1, date '2026-11-29', date '2026-11-29');
+  if (v_start, v_end) is distinct from (date '2026-11-29', date '2026-12-28') then
+    raise exception 'custom monthly start mismatch: % - %', v_start, v_end;
   end if;
 end;
 $$;
@@ -146,6 +158,21 @@ begin
       select id from public.recurring_goals where user_id = auth.uid() and title = '讀書一小時'
     )
   ) then raise exception 'stopping a goal removed occurrence history'; end if;
+end;
+$$;
+
+select public.delete_recurring_goal((
+  select id from public.recurring_goals where user_id = auth.uid() and title = '讀書一小時'
+));
+do $$
+begin
+  if exists (
+    select 1 from public.recurring_goals where user_id = auth.uid() and title = '讀書一小時'
+  ) then raise exception 'deleting a goal left the recurring rule behind'; end if;
+  if exists (
+    select 1 from public.tasks where user_id = auth.uid() and title = '讀書一小時'
+      and recurring_goal_id is not null
+  ) then raise exception 'deleting a goal left generated tasks behind'; end if;
 end;
 $$;
 
