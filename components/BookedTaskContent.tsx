@@ -15,16 +15,16 @@ export function BookedTaskContent({ task, disabled }: { task: Task; disabled: bo
   if (!editing) return <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
     <div className="min-w-0 break-words">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{displayTitle}</span>
         {task.completed ? <span className="inline-flex rounded bg-forest px-2 py-1 text-xs font-bold text-white">已完成</span> : null}
+        <span className={`text-[.95rem] font-bold leading-relaxed ${task.completed ? 'text-forest line-through' : 'text-ink'}`}>{displayTitle}</span>
       </div>
-      {recurringMeta ? <p className="mt-1 text-xs font-medium text-forest">{recurringMeta}</p> : null}
+      {recurringMeta ? <p className="mt-1 text-xs leading-relaxed text-light">{recurringMeta}</p> : null}
       {task.deadline ? <p className="mt-1 text-xs text-muted">預計完成 {task.deadline.replaceAll('-', '/')}</p> : null}
-      {task.note ? <p className="mt-1 whitespace-pre-wrap text-xs text-muted">{task.note}</p> : null}
+      {task.note ? <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-light">{task.note}</p> : null}
     </div>
-    <button type="button" disabled={disabled || sync.saving || !!sync.error} title="編輯待辦內容" aria-label={`編輯${task.title}的待辦內容`} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white disabled:opacity-40" onClick={() => {
+    <button type="button" disabled={disabled || sync.saving || !!sync.error} title="編輯待辦內容" aria-label={`編輯${task.title}的待辦內容`} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:text-forest disabled:opacity-40" onClick={() => {
       setTitle(displayTitle); setDeadline(task.deadline); setNote(task.note ?? ''); setEditing(true);
-    }}><svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5" /></svg></button>
+    }}><svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5" /></svg></button>
   </div>;
   return <form className="min-w-0 flex-1" onSubmit={async event => {
     event.preventDefault();

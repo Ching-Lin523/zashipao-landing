@@ -529,7 +529,6 @@ export function TaskBoard() {
                             {task.note}
                           </div>
                         ) : null}
-                        <div className="mt-0.5 text-xs text-light">單次</div>
                         <TaskSessionBadge taskId={task.id} />
                       </div>
                       <div className="justify-self-end text-right text-sm font-semibold text-muted max-[900px]:col-start-2 max-[900px]:row-start-2 max-[900px]:justify-self-start max-[900px]:text-left">
