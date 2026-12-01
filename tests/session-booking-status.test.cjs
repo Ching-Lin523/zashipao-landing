@@ -5,7 +5,7 @@ function render(status, props = {}) {
  const exports = {};
  const jsx = (type, props) => ({ type, ...props });
  const code = ts.transpileModule(fs.readFileSync('components/SessionBookingStatus.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
- vm.runInNewContext(code, { exports, require: name => name === 'react/jsx-runtime' ? { jsx, jsxs: jsx } : name === 'react' ? { createContext: () => ({}), useContext: () => status } : name === 'next/link' ? { default: 'a' } : {}, encodeURIComponent });
+ vm.runInNewContext(code, { exports, require: name => name === 'react/jsx-runtime' ? { jsx, jsxs: jsx } : name === 'react' ? { createContext: () => ({}), useContext: () => status, useState: initial => [typeof initial === "function" ? initial() : initial, () => {}], useEffect: () => {} } : name === 'next/link' ? { default: 'a' } : {}, encodeURIComponent });
  return exports.SessionBookingAction({ sessionId: 'session', full: false, tasks: '', ...props });
 }
 test('booked sessions link to the existing booking even when full', () => {

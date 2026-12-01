@@ -35,7 +35,25 @@ export async function POST(request: NextRequest) {
       try { await remove(); } catch { /* Client also disconnects immediately. */ }
       return reply({ error: 'SESSION_ENDED' }, 403);
     }
-    if (input.action === 'check') return reply({ allowed: true });
+    if (input.action === 'check') {
+      // Participation remains available if the optional attendance service is not enabled.
+      if (process.env.GUIDED_ROOMS_ENABLED !== 'true') return reply({ allowed: true });
+      const adminKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!service || !adminKey || process.env.ATTENDANCE_WEBHOOK_ENABLED !== 'true') return reply({ allowed: true, attendance: 'unavailable' });
+      try {
+        const participant = await service.getParticipant(roomName, user.id);
+        // LiveKit ParticipantInfo ACTIVE = 2. Joining/disconnected peers do not count.
+        if (participant.state !== 2) return reply({ allowed: true, attendance: 'waiting' });
+        const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, adminKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: event, error: attendanceError } = await admin.from('attendance_events')
+          .select('event_id').eq('session_id', input.sessionId).eq('user_id', user.id)
+          .eq('participant_sid', participant.sid).eq('event_type', 'participant_joined').maybeSingle();
+        // Polling checks delivery health only; it never adds seconds or grants eligibility.
+        return reply({ allowed: true, attendance: attendanceError || !event ? 'unavailable' : 'recording' });
+      } catch { return reply({ allowed: true, attendance: 'unavailable' }); }
+    }
     if (!service || !url || !key || !secret) return reply({ error: 'VIDEO_NOT_CONFIGURED' }, 503);
     const { data: session, error: capacityError } = await db.from('sessions').select('capacity').eq('id', input.sessionId).single();
     if (capacityError || !session) return reply({ error: 'ROOM_UNAVAILABLE' }, 403);

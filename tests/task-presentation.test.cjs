@@ -54,3 +54,10 @@ test('custom recurring periods use their actual date range', () => {
   assert.equal(context.exports.showTaskInBookingPeriod(task, '2026-11-29', []), true);
   assert.equal(context.exports.showTaskInBookingPeriod(task, '2026-12-07', []), false);
 });
+
+test('legacy weekly occurrence remains selectable throughout its week', () => {
+ const task={id:12,title:'reading',weeklyGoalId:'g',occurrenceWeek:'2026-11-30',occurrenceNumber:1};
+ assert.equal(context.exports.showTaskInBookingPeriod(task,'2026-12-06',[]),true);
+ assert.equal(context.exports.showTaskInBookingPeriod(task,'2026-12-07',[]),false);
+ assert.equal(context.exports.showTaskInBookingPeriod(task,'2026-12-07',[12]),true);
+});

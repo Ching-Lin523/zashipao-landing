@@ -14,7 +14,7 @@ function setup() {
     })
   };
   const code = ts.transpileModule(fs.readFileSync('components/useSharedTasks.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  vm.runInNewContext(code, { exports, setTimeout: fn => timers.push(fn), window: { addEventListener() {} }, require: name => name === 'react' ? { useEffect: fn => fn(), useSyncExternalStore: (_, snapshot) => snapshot() } : { browserAuth: () => client } });
+  vm.runInNewContext(code, { exports, Event, setTimeout: fn => timers.push(fn), window: { addEventListener() {}, dispatchEvent() {} }, require: name => name === 'react' ? { useEffect: fn => fn(), useSyncExternalStore: (_, snapshot) => snapshot() } : { browserAuth: () => client } });
   const snapshot = () => exports.useSharedTasks(); snapshot();
   return { snapshot, writes, reads, rpcCalls, validate: fn => { validation = fn; }, change: id => authChange('SIGNED_IN', { user: { id } }), async ready() { this.change('A'); timers.length = 0; await snapshot()[2].reload(); } };
 }

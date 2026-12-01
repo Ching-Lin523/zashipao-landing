@@ -104,6 +104,7 @@ async function updateTasks(update: SetStateAction<Task[]>): Promise<boolean> {
     }
     if (token !== generation) return false;
     publish({ tasks: next, saving: false });
+    window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));
     return true;
   } catch {
     if (token === generation) publish({ saving: false, error: '儲存未確認成功。請重新載入雲端資料確認後，再重試操作。' });

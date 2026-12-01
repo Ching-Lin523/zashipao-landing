@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSharedTasks } from "./useSharedTasks";
 import type { Task } from "./taskStore";
 import { TaskSyncStatus } from "./TaskSyncStatus";
-import { Logo } from "./Logo";
+import { ProductHeader } from './ProductHeader';
 import { browserAuth } from "@/lib/supabase/browser";
 import { WeeklyTasks } from "./WeeklyTasks";
 import { TaskSessionBadge } from "./TaskSessionBadge";
@@ -79,12 +78,6 @@ export function TaskBoard() {
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  const [undoIds, setUndoIds] = useState<number[]>([]);
-  useEffect(() => {
-    if (!undoIds.length) return;
-    const timer = window.setTimeout(() => setUndoIds([]), 8000);
-    return () => window.clearTimeout(timer);
-  }, [undoIds]);
   const [bookingIds, setBookingIds] = useState<number[]>([]);
   const [tasks, setTasks, taskSync] = useSharedTasks();
   const [title, setTitle] = useState("");
@@ -253,22 +246,7 @@ export function TaskBoard() {
 
   return (
     <main className="min-h-screen bg-paper">
-      <header className="sticky top-0 z-40 border-b border-border bg-paper/95 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-[62px] max-w-7xl flex-wrap items-center justify-between gap-3 px-[5%] py-3">
-          <Logo />
-          <nav aria-label="主要導覽" className="flex min-w-0 items-center gap-2 text-sm max-[640px]:w-full max-[640px]:overflow-x-auto max-[640px]:pb-1 [&>a]:shrink-0 [&>a]:whitespace-nowrap [&>a]:min-h-11">
-            <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-border px-4 py-0 font-semibold text-muted no-underline hover:bg-cream" href="/my-sessions">
-              已預約場次
-            </Link>
-            <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-border px-4 py-0 font-semibold text-muted no-underline hover:bg-cream" href="/sessions">
-              可預約場次
-            </Link>
-            <Link className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg bg-terracotta-lt px-4 py-0 font-bold text-terracotta no-underline" href="/tasks">
-              我的待辦清單
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <ProductHeader active="/tasks" />
 
       <div className="mx-auto max-w-6xl px-[5%] py-8 pb-40">
         <section className="mb-5">
@@ -443,7 +421,7 @@ export function TaskBoard() {
             <button type="button" className="rounded-lg bg-forest px-4 py-2 text-sm font-bold text-white" onClick={async () => {
               const ids = bookingIds.filter(id => unfinishedTasks.some(t => t.id === id));
               if (!await setTasks(current => current.map(task => ids.includes(task.id) ? { ...task, completed: true } : task))) return;
-              setUndoIds(ids); setBookingIds([]);
+              setBookingIds([]);
             }}>標記完成</button>
             <button type="button" className="rounded-lg bg-terracotta px-4 py-2 text-sm font-bold text-ink" onClick={() => {
               const ids = bookingIds.filter(id => unfinishedTasks.some(t => t.id === id));
@@ -452,13 +430,6 @@ export function TaskBoard() {
             <button type="button" className="px-3 py-2 text-sm text-muted" onClick={() => setBookingIds([])}>取消選取</button>
           </div>
         ) : null}
-        {undoIds.length > 0 ? <div role="status" className="fixed bottom-28 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-xl bg-ink px-5 py-3 text-sm text-white">
-          已完成 {undoIds.length} 件
-          <button type="button" className="font-bold underline" onClick={async () => {
-            if (!await setTasks(current => current.map(task => undoIds.includes(task.id) ? { ...task, completed: false } : task))) return;
-            setUndoIds([]);
-          }}>復原</button>
-        </div> : null}
         <section aria-label="一次性待辦">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>

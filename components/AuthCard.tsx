@@ -71,7 +71,7 @@ export function AuthCard({ mode }: AuthCardProps) {
       const result = isSignup
         ? await client.auth.signUp({ email, password, options: {
             data: { nickname },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath ?? '/sessions')}`
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath ?? '/my-sessions')}`
           } })
         : await client.auth.signInWithPassword({ email, password });
       if (result.error) {
@@ -87,7 +87,7 @@ export function AuthCard({ mode }: AuthCardProps) {
         };
         setFailed(true); setMessage(messages[code ?? ''] ?? '目前無法完成操作，請稍後再試。');
       } else if (result.data.session) {
-        router.replace(nextPath ?? '/sessions'); router.refresh();
+        router.replace(nextPath ?? '/my-sessions'); router.refresh();
       } else {
         setMessage('若此 Email 可註冊，我們已寄出驗證信。請在這個瀏覽器開啟信中的連結；若已有帳號，請直接登入。');
       }

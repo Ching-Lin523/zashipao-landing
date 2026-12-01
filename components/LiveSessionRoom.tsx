@@ -1,5 +1,9 @@
 'use client';
+import { RoomGuidance } from './RoomGuidance';
+import { roomPhase, roomPhaseLabels, type RoomKind } from '@/lib/roomGuidance';
+import { TaskCompletionNotice } from './TaskCompletionNotice';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { browserAuth } from '@/lib/supabase/browser';
 import { formatSessionRange } from '@/lib/timeZone';
@@ -11,9 +15,10 @@ import dynamic from 'next/dynamic';
 const SessionVideo = dynamic(() => import('./SessionVideo').then(module => module.SessionVideo), { ssr: false });
 import { SessionResult } from './SessionResult';
 import { useTimeZone } from './TimeZoneProvider';
-type Room = { finished_at?: string | null; title: string; starts_at: string; ends_at: string; server_time: string; tasks: { id: number; title: string; completed: boolean }[] };
+type Room = { host_fallback_reason?: string | null; guidance_version?: number; room_kind?: RoomKind; host_id?: string | null; host_name?: string | null; finished_at?: string | null; title: string; starts_at: string; ends_at: string; server_time: string; tasks: { id: number; title: string; completed: boolean }[] };
 const messages: Record<string, string> = { AUTH_REQUIRED: '請先登入。', PARTICIPATION_ENDED: '你已結束本場，請重新載入查看成果。', BOOKING_REQUIRED: '你尚未預約這場活動。', SESSION_NOT_STARTED: '這場活動尚未開始，請先到等候區。', SESSION_ENDED: '場次已結束，不能再從房間修改待辦。', SESSION_CLOSED: '這場活動已停止開放。', SESSION_NOT_FOUND: '找不到這場活動。', INVALID_TASKS: '這件待辦已不在本場，請重新載入。' };
 export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
+  const router = useRouter();
   const { timeZone } = useTimeZone();
   const [room, setRoom] = useState<Room | null>(null);
   const [remaining, setRemaining] = useState(0);
@@ -48,27 +53,42 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
       const seconds = Math.max(0, Math.ceil((reference.end - reference.server - (performance.now() - reference.local)) / 1000));
       setRemaining(seconds);
     }, 1000);
-    const { data: { subscription } } = browserAuth().auth.onAuthStateChange(event => {
-      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+    let authUserId: string | null | undefined;
+    const { data: { subscription } } = browserAuth().auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user.id ?? null;
+      // Supabase can emit SIGNED_IN again when the same user returns to this tab.
+      // Keep media mounted unless the actual account changes or signs out.
+      if (event === 'INITIAL_SESSION') { authUserId = nextUserId; return; }
+      if (event !== 'SIGNED_OUT' && nextUserId === authUserId) return;
+      authUserId = nextUserId;
       ++generation.current; setRoom(null); setRetry(value => value + 1);
     });
     window.addEventListener('focus', refresh);
-    return () => { active = false; ++generation.current; clearInterval(poll); clearInterval(clock); subscription.unsubscribe(); window.removeEventListener('focus', refresh); };
+    window.addEventListener('zashipao-cloud-tasks-updated', refresh);
+    return () => { active = false; ++generation.current; clearInterval(poll); clearInterval(clock); subscription.unsubscribe(); window.removeEventListener('focus', refresh); window.removeEventListener('zashipao-cloud-tasks-updated', refresh); };
   }, [sessionId, retry]);
-  return <main className="room-page min-h-screen bg-[#F1EEE6] px-3 py-5 sm:px-[4%] sm:py-8"><div className="room-page-inner mx-auto max-w-[1400px]">
+  const phase = room ? roomPhase(room.starts_at, Date.parse(room.ends_at) - remaining * 1000) : 'opening';
+  const guidedEnded = room?.guidance_version === 1 && remaining === 0;
+  useEffect(() => { if (room && remaining === 0) router.replace('/sessions'); }, [room, remaining, router, sessionId]);
+  return <main className="room-page min-h-screen bg-cream px-3 py-5 sm:px-[4%] sm:py-8"><div className="room-page-inner mx-auto max-w-[1400px]">
     <Logo /><Link href="/my-sessions" className="my-6 block text-sm text-muted">← 返回已預約場次</Link>
     <section>
       {loading ? <p role="status">正在確認場次資格…</p> : null}
       {error ? <div role="alert" className="my-4 text-terracotta">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>重新載入</button></div> : null}
-      {room && (remaining === 0 || room.finished_at) ? <div className="rounded-2xl bg-white p-6"><SessionResult sessionId={sessionId} /></div> : room ? <RoomWorkspace
+      {guidedEnded ? <p role="status">本場已結束，正在返回可預約場次…</p> : room && (remaining === 0 || room.finished_at) ? <div className="rounded-lg bg-paper p-6"><SessionResult sessionId={sessionId} /></div> : room ? <RoomWorkspace
+        hostName={room.host_name}
+        roomKind={room.guidance_version === 1 ? room.room_kind ?? 'quiet' : undefined}
         title={displaySessionTitle(room.title)}
+        phaseLabel={room.guidance_version === 1 ? roomPhaseLabels[phase] : undefined}
+        guidance={room.guidance_version === 1 ? <RoomGuidance kind={room.room_kind ?? 'quiet'} phase={phase} hostName={room.host_name} hostFallback={!!room.host_fallback_reason} /> : undefined}
         schedule={formatSessionRange(room.starts_at, room.ends_at, timeZone)}
         timer={`${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2,'0')}`}
-        video={<><SessionVideo key={sessionId} sessionId={sessionId} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
+        video={<><SessionVideo key={sessionId} sessionId={sessionId} hostId={room.host_id} phase={room.guidance_version === 1 ? phase : undefined} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
       >
+        <TaskCompletionNotice />
         <RoomTaskProgress completed={room.tasks.filter(task => task.completed).length} total={room.tasks.length} />
         <p className="mb-4 text-xs leading-6 text-muted">各自專心，一件件慢慢完成。勾選後會同步到你的待辦清單。</p>
-        <div className="grid gap-3">{room.tasks.map(task => <label key={task.id} className="flex items-start gap-3 rounded-xl border border-border bg-white p-3">
+        <div className="grid gap-3">{room.tasks.map(task => <label key={task.id} className="flex items-start gap-3 rounded-lg border border-border bg-paper p-3">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-forest" checked={task.completed} disabled={busy !== null || remaining === 0} onChange={async event => {
             if (lock.current || remaining === 0) return;
             lock.current = true; setBusy(task.id); setError('');

@@ -23,3 +23,11 @@ LiveKit token expiry restricts initial connection, not established connection du
 ## Scheduler preparation (2026-10-26)
 
 See [activation and verification guide](video-cleanup-schedule.md). Authenticated `POST /api/video/cleanup?dryRun=true` lists and counts eligible rooms without deleting any. The normal URL still performs cleanup. Responses include `eligible` and `dryRun` alongside the existing counts. Local read-only smoke check returned HTTP 200 with zero rooms; this verifies connectivity, not production deletion or scheduling. Six cleanup tests and TypeScript checks passed. No external schedule is active yet.
+
+## 2026-11-30：本場聊天保存
+
+- 真實房間改用 Supabase `room_chat` RPC，兩秒更新；不再使用 LiveKit 暫存聊天。重新整理／重新加入可讀取本場歷史，demo 仍僅記憶體示意。
+- `room_messages` 開啟 RLS 且不授予前端直接存取權；RPC 每次確認登入、預約、已發布、開始及結束時間。姓名由 auth metadata 取得，重試沿用 message UUID，限制每人十秒十則。
+- 到期立即拒絕讀寫；pg_cron 工作 `purge-expired-room-messages` 每分鐘清除到期訊息。正常排程下清除延遲約一分鐘；備份的保留政策需另外管理。
+- `202611300001_room_chat.sql`、`202611300002_room_chat_cleanup.sql` 已經透過 SQL Editor 在測試專案 fzwybliiubkynnjlvsmm 套用，勿重跑建表 migration。並未寫入 CLI migration history。
+- 已確認遠端 cron active=true、最近執行 succeeded。PGlite schema-only 測試六項通過：保存／重試去重、歷史讀取、非參加者拒絕、到期讀寫拒絕、刪除、直接讀表拒絕。型別檢查通過；仍需兩位使用者進行實際聊天與重連驗收。

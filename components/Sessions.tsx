@@ -20,7 +20,7 @@ export function Sessions({ sessions, loadError = false }: { sessions: HomeSessio
             </h2>
           </div>
           <ButtonLink href="/sessions" variant="outline" className="border-border-d bg-paper px-5 py-2.5 max-[600px]:hidden">
-            查看所有場次
+            查看可預約場次
           </ButtonLink>
         </div>
 
@@ -58,7 +58,7 @@ export function Sessions({ sessions, loadError = false }: { sessions: HomeSessio
         </div>
         </SessionBookingStatus>
         <ButtonLink href="/sessions" variant="outline" className="mt-8 hidden border-border-d bg-paper px-5 py-2.5 max-[600px]:inline-flex">
-          查看所有場次
+          查看可預約場次
         </ButtonLink>
       </div>
     </section>
