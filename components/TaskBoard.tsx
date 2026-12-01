@@ -484,6 +484,14 @@ export function TaskBoard() {
           </div>
           <p role="status" className="sr-only">{sortNotice}</p>
 
+          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 px-2 py-2 text-xs font-bold text-muted max-[900px]:hidden">
+            <div />
+            <div />
+            <div />
+            <div className="text-right">預計完成</div>
+            <div />
+          </div>
+
           <div className="mt-2 space-y-2">
             {!taskSync.loading && !taskSync.error && tasks.length === 0 ? <p className="rounded-lg border border-border bg-cream p-6 text-sm text-muted">還沒有待辦，先新增一件想完成的事。</p> : null}
             {sortedTasks.map((task) => {
@@ -589,11 +597,11 @@ export function TaskBoard() {
                       <div className="justify-self-end text-right text-sm font-semibold text-muted max-[900px]:col-start-3">
                         {!task.completed ? task.deadline ? (
                           <>
-                            <span className="mb-0.5 block text-[.68rem] font-bold text-light">預計完成</span>
+                            <span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[900px]:block">預計完成</span>
                             <time dateTime={task.deadline}>{task.deadline.replaceAll("-", "/")}</time>
                             <div className={`mt-1 text-xs ${status.label === "已過期" ? "font-bold text-[#E24B4A]" : "font-normal text-light"}`}>{formatDeadline(task.deadline)}</div>
                           </>
-                        ) : <><span className="mb-0.5 block text-[.68rem] font-bold text-light">預計完成</span>未設定期限</> : null}
+                        ) : <><span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[900px]:block">預計完成</span>未設定期限</> : null}
                       </div>
                       <div className="flex flex-wrap justify-end gap-1 max-[900px]:col-start-4 max-[900px]:row-start-1 max-[900px]:self-start">
                         {task.completed ? (
