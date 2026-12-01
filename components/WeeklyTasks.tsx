@@ -195,10 +195,20 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         </div>
         {expanded ? <div className="mt-2 border-y border-border">{occurrences.map(task => <div key={task.id} className="border-t border-border py-3 first:border-t-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
-                <input type="checkbox" checked={!!task.completed} disabled={sync.loading || sync.saving || !!sync.error || busy} onChange={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))} className="size-5 accent-[#4A7260]" />
+              <div className="flex min-h-11 items-center gap-3 text-sm text-ink">
+                <button
+                  type="button"
+                  aria-pressed={!!task.completed}
+                  aria-label={`${task.completed ? '取消完成' : '標記完成'}：${goal.title}第 ${task.occurrenceNumber} 次`}
+                  title={task.completed ? '取消完成' : '標記完成'}
+                  disabled={sync.loading || sync.saving || !!sync.error || busy}
+                  onClick={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))}
+                  className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-40 ${task.completed ? 'border-forest bg-forest text-white' : 'border-muted bg-white text-transparent hover:border-forest'}`}
+                >
+                  <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 12 4 4L19 6" /></svg>
+                </button>
                 <span><strong>第 {task.occurrenceNumber} 次</strong>{task.completed ? <span className="mt-1 block text-xs font-normal text-forest">已完成</span> : null}</span>
-              </label>
+              </div>
               {!task.completed && !task.archived ? <Link className="min-h-11 rounded-full border border-border px-3 py-2 text-sm font-bold leading-6 text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link> : null}
             </div>
             <TaskSessionBadge taskId={task.id} />
