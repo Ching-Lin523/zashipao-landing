@@ -416,7 +416,7 @@ export function TaskBoard() {
           </div>
           <p role="status" className="sr-only">{sortNotice}</p>
 
-          <div className="grid grid-cols-[24px_32px_minmax(0,1fr)_140px_156px] items-center gap-3 rounded-lg border border-border bg-cream-d px-3 py-2 text-xs font-bold text-muted max-[900px]:hidden">
+          <div className="grid grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 rounded-lg border border-border bg-cream-d px-3 py-2 text-xs font-bold text-muted max-[900px]:hidden">
             <div />
             <div />
             <div>項目</div>
@@ -479,7 +479,7 @@ export function TaskBoard() {
                       />
                     </form>
                   ) : (
-                    <div className="grid min-h-[58px] grid-cols-[24px_32px_minmax(0,1fr)_140px_156px] items-center gap-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto] max-[900px]:gap-2">
+                    <div className="grid min-h-[58px] grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto] max-[900px]:gap-2">
                       {!task.completed ? (
                         <button type="button" draggable aria-label={`拖曳排序：${task.title}，可用鍵盤上下鍵調整`} title="拖曳調整順序"
                           className="flex h-10 w-6 cursor-grab items-center justify-center rounded text-xl text-light hover:text-muted focus-visible:outline-terracotta active:cursor-grabbing max-[900px]:hidden"
@@ -541,7 +541,7 @@ export function TaskBoard() {
                           </>
                         ) : <><span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[900px]:block">日期</span>未設定期限</> : null}
                       </div>
-                      <div className="flex flex-wrap justify-end gap-1 max-[900px]:col-start-3 max-[900px]:row-start-1 max-[900px]:self-start">
+                      <div className="flex items-center justify-end gap-1 max-[900px]:col-start-3 max-[900px]:row-span-2 max-[900px]:row-start-1 max-[900px]:self-center">
                         {task.completed ? (
                           <>
                           <button type="button" className="px-2 text-xs text-muted underline" onClick={() => toggleComplete(task.id)}>取消完成</button>
@@ -555,9 +555,9 @@ export function TaskBoard() {
                           </>
                         ) : (
                           <>
-                            <Link className="min-h-10 whitespace-nowrap rounded-full border border-border px-3 py-2 text-xs font-bold text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link>
+                            <Link className="min-h-11 whitespace-nowrap rounded-full border border-border px-3 py-2 text-sm font-bold leading-6 text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link>
                             <button
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-cream hover:text-ink focus-visible:outline-terracotta"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-forest focus-visible:outline-terracotta"
                               type="button"
                               aria-label={`編輯 ${task.title}`} title="編輯"
                               onClick={() => startEditing(task)}
