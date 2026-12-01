@@ -196,23 +196,25 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           </div>
           <p className="text-xs font-bold text-forest">{completed}／{target} 次</p>
         </div>
-        {expanded ? <div className="mt-2 border-y border-border">{occurrences.map(task => <div key={task.id} className="border-t border-border py-3 first:border-t-0">
+        {expanded ? <div className="mt-2 border-y border-border">{occurrences.map(task => <div key={task.id} className={`border-t border-border px-2 py-3 first:border-t-0 ${task.completed ? 'bg-forest-lt/45' : ''}`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-h-11 items-center gap-3 text-sm text-ink">
                 <button
                   type="button"
                   aria-pressed={!!task.completed}
-                  aria-label={`${task.completed ? '取消完成' : '標記完成'}：${goal.title}第 ${task.occurrenceNumber} 次`}
-                  title={task.completed ? '取消完成' : '標記完成'}
-                  disabled={sync.loading || sync.saving || !!sync.error || busy || !!task.archived}
+                  aria-label={`${task.completed ? '已完成' : '標記完成'}：${goal.title}第 ${task.occurrenceNumber} 次`}
+                  title={task.completed ? '已完成' : '標記完成'}
+                  disabled={sync.loading || sync.saving || !!sync.error || busy || !!task.archived || !!task.completed}
                   onClick={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))}
                   className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-40 ${task.completed ? 'border-forest bg-forest text-white' : 'border-border-d bg-white hover:border-forest'}`}
                 >
                   {task.completed ? <svg className="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : null}
                 </button>
+                {task.completed ? <span className="rounded bg-forest px-2 py-1 text-xs font-bold text-white">已完成</span> : null}
                 <strong className={task.completed ? 'text-light line-through' : ''}>第 {task.occurrenceNumber} 次</strong>
               </div>
               {!task.completed && !task.archived ? <Link className="min-h-11 rounded-full border border-border px-3 py-2 text-sm font-bold leading-6 text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link> : null}
+              {task.completed ? <button type="button" disabled={sync.loading || sync.saving || !!sync.error || busy} className="min-h-11 px-2 text-xs text-muted underline disabled:opacity-40" onClick={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: false } : item))}>取消完成</button> : null}
             </div>
             <TaskSessionBadge taskId={task.id} />
           </div>)}</div> : null}

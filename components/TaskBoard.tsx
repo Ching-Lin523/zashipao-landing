@@ -484,10 +484,10 @@ export function TaskBoard() {
           </div>
           <p role="status" className="sr-only">{sortNotice}</p>
 
-          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 px-2 py-2 text-xs font-bold text-muted max-[900px]:hidden">
+          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 rounded-lg border border-border bg-cream-d px-2 py-2 text-xs font-bold text-muted max-[900px]:hidden">
             <div />
             <div />
-            <div />
+            <div>項目</div>
             <div className="text-right">預計完成</div>
             <div />
           </div>
