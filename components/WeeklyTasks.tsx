@@ -151,11 +151,12 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         <h2 className="text-xl font-black text-ink">重複代辦</h2>
         <span className="text-xs font-semibold text-light">{goals.length} 項</span>
       </div>
-      <div className="grid justify-items-start gap-1 sm:justify-items-end">
-        <label className="grid gap-1 text-xs font-semibold text-muted">查看日期
-          <input type="date" value={viewDate} onChange={event => setViewDate(event.target.value)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-ink" />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <label className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-light transition-colors focus-within:border-forest">
+          <span className="whitespace-nowrap">查看日期</span>
+          <input type="date" value={viewDate} onChange={event => setViewDate(event.target.value)} className="w-[8.75rem] bg-transparent text-sm font-semibold text-ink outline-none" />
         </label>
-        {viewDate !== localDate() ? <button type="button" onClick={() => setViewDate(localDate())} className="text-sm font-bold text-forest underline">回到今天</button> : null}
+        {viewDate !== localDate() ? <button type="button" onClick={() => setViewDate(localDate())} className="min-h-10 rounded-lg px-2 text-xs font-bold text-forest hover:bg-forest-lt">回到今天</button> : null}
       </div>
     </div>
     {error ? <p role="alert" className="mt-3 text-sm text-terracotta">{error} <button type="button" className="underline" onClick={() => setRevision(value => value + 1)}>重新載入</button></p> : null}
@@ -165,7 +166,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       const stopped = !!goal.stopped_at;
       const actionButtons = <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={() => startRenaming(goal)} className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
-          <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
+          <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5" /></svg>
         </button>
         <button type="button" disabled={busy} aria-label={`刪除 ${goal.title}`} title="刪除" onClick={() => void deleteGoal(goal)} className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#FCEBEB] hover:text-[#E24B4A] focus-visible:outline-terracotta disabled:opacity-50">
           <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
