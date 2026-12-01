@@ -69,13 +69,13 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
   }, [sessionId, retry]);
   const phase = room ? roomPhase(room.starts_at, Date.parse(room.ends_at) - remaining * 1000) : 'opening';
   const guidedEnded = room?.guidance_version === 1 && remaining === 0;
-  useEffect(() => { if (guidedEnded) router.replace('/sessions'); }, [guidedEnded, router]);
+  useEffect(() => { if (guidedEnded) router.replace(`/sessions/result/${sessionId}`); }, [guidedEnded, router, sessionId]);
   return <main className="room-page min-h-screen bg-cream px-3 py-5 sm:px-[4%] sm:py-8"><div className="room-page-inner mx-auto max-w-[1400px]">
     <Logo /><Link href="/my-sessions" className="my-6 block text-sm text-muted">← 返回已預約場次</Link>
     <section>
       {loading ? <p role="status">正在確認場次資格…</p> : null}
       {error ? <div role="alert" className="my-4 text-terracotta">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>重新載入</button></div> : null}
-      {guidedEnded ? <p role="status">本場已結束，正在帶你預約下一場…</p> : room && (remaining === 0 || room.finished_at) ? <div className="rounded-lg bg-paper p-6"><SessionResult sessionId={sessionId} /></div> : room ? <RoomWorkspace
+      {guidedEnded ? <p role="status">本場已結束，正在開啟本場回顧…</p> : room && (remaining === 0 || room.finished_at) ? <div className="rounded-lg bg-paper p-6"><SessionResult sessionId={sessionId} /></div> : room ? <RoomWorkspace
         hostName={room.host_name}
         roomKind={room.guidance_version === 1 ? room.room_kind ?? 'quiet' : undefined}
         title={displaySessionTitle(room.title)}

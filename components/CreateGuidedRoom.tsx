@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { browserAuth } from '@/lib/supabase/browser';
+import { RoomTopicPicker, roomTopics } from './RoomTopicPicker';
 import { RoomKindPicker } from './RoomKindPicker';
 import { type RoomKind } from '@/lib/roomGuidance';
 type Status = { eligible: boolean; qualifying_sessions: number; pending_sessions?: number };
@@ -11,7 +12,7 @@ export function CreateGuidedRoom() {
   const [tasks, setTasks] = useState<{id:number; title:string}[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [kind, setKind] = useState<RoomKind>('quiet');
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState<string>(roomTopics[0].title);
   const [start, setStart] = useState('');
   const [zone, setZone] = useState('');
   const [error, setError] = useState('');
@@ -65,9 +66,9 @@ export function CreateGuidedRoom() {
         <legend className="mb-3 font-bold text-forest">你已取得開房資格</legend>
         <RoomKindPicker value={kind} onChange={setKind} />
         <p className="text-sm text-muted">{kind==='hosted'?'你將擔任主持人，帶大家開場與收尾；系統會提醒流程。':'你是本場發起人，不需主持；系統會提醒分享目標、開始專注與結束。'}</p>
-        <label className="grid gap-2">場次主題（選填）<input value={title} maxLength={80} onChange={e=>setTitle(e.target.value)} placeholder="雜事房" className={field}/></label>
+        <RoomTopicPicker value={title} onChange={setTitle} />
         <label className="grid gap-2">開始時間<input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className={field}/><span className="text-sm text-muted">此欄位使用裝置時區：{zone}。{end ? `結束時間：${end}。` : ''}共 55 分鐘，最多 5 人，包含你。</span></label>
-        <fieldset className="grid gap-2"><legend className="mb-2">本場想做的事</legend>{tasks.map(task=><label key={task.id} className="flex items-start gap-2"><input type="checkbox" checked={selected.includes(task.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,task.id]:ids.filter(id=>id!==task.id))}/><span className="break-words">{task.title}</span></label>)}{!tasks.length?<a href="/tasks" className="text-forest underline">先新增一件待辦</a>:null}</fieldset>
+        <fieldset className="grid gap-2"><legend className="mb-2">本場想做的事</legend>{tasks.map(task=><label key={task.id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-cream"><input className="mt-1 h-5 w-5 shrink-0 accent-forest" type="checkbox" checked={selected.includes(task.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,task.id]:ids.filter(id=>id!==task.id))}/><span className="min-w-0 flex-1 break-words leading-7">{task.title}</span></label>)}{!tasks.length?<a href="/tasks" className="text-forest underline">先新增一件待辦</a>:null}</fieldset>
         <p className="text-sm text-muted">3 分鐘分享目標、47 分鐘專注、5 分鐘自由交流。建立後會公開顯示，並自動替你預約。</p>
         <button disabled={!selected.length} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50">{busy?'建立中…':'建立並預約'}</button>
       </fieldset>

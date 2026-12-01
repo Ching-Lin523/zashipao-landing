@@ -112,7 +112,7 @@ export function SessionVideo({ sessionId, saving = false, hostId, phase }: { ses
     </div>}
 
     <RoomSharingDialog phase={phase} sessionId={sessionId} onStay={async () => { await room.localParticipant.setMicrophoneEnabled(false); }} onLeave={async () => {
-      active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.replace('/sessions');
+      active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.replace(`/sessions/result/${sessionId}`);
     }} />
     <RoomControls><LeaveRoomButton disabled={saving || pending} onLeave={async () => { active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.push('/my-sessions'); }} /></RoomControls>
   </section>;
