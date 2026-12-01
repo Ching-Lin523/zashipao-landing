@@ -462,7 +462,7 @@ export function TaskBoard() {
         <p className="mb-3 text-sm text-muted">勾選事項後，可批次標記完成或選擇場次。拖曳左側把手調整順序。</p>
         <p role="status" className="sr-only">{sortNotice}</p>
         <section>
-          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_96px] items-center gap-3 rounded-lg border border-border bg-cream-d px-4 py-3 text-xs font-bold uppercase tracking-normal text-muted max-[900px]:gap-2">
+          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 rounded-lg border border-border bg-cream-d px-4 py-3 text-xs font-bold uppercase tracking-normal text-muted max-[900px]:grid-cols-[24px_44px_minmax(0,1fr)_auto] max-[900px]:gap-2">
             <div />
             <label className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-bold text-muted">
           <input
@@ -477,7 +477,8 @@ export function TaskBoard() {
           />
           <span>全選</span>
             </label>
-            <div>事項</div>
+            <div />
+            <div className="max-[900px]:hidden">預計完成</div>
             <div />
           </div>
 
@@ -536,7 +537,7 @@ export function TaskBoard() {
                       />
                     </form>
                   ) : (
-                    <div className="grid min-h-[58px] grid-cols-[24px_44px_minmax(0,1fr)_96px] items-center gap-3 max-[900px]:gap-2">
+                    <div className="grid min-h-[58px] grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 max-[900px]:grid-cols-[24px_44px_minmax(0,1fr)_auto] max-[900px]:gap-2">
                       {!task.completed ? (
                         <button type="button" draggable aria-label={`拖曳排序：${task.title}，可用鍵盤上下鍵調整`} title="拖曳調整順序"
                           className="flex h-10 w-6 cursor-grab items-center justify-center rounded text-xl text-light hover:text-muted focus-visible:outline-terracotta active:cursor-grabbing"
@@ -582,16 +583,16 @@ export function TaskBoard() {
                           </div>
                         ) : null}
                         <TaskSessionBadge taskId={task.id} />
-                        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs font-semibold text-muted">
-                          {task.completed ? <span>完成</span> : task.deadline ? (
-                            <>
-                              <time dateTime={task.deadline}>{task.deadline.replaceAll("-", "/")}</time>
-                              <span className={status.label === "已過期" ? "font-bold text-[#E24B4A]" : "font-normal text-light"}>{formatDeadline(task.deadline)}</span>
-                            </>
-                          ) : <span>未設定期限</span>}
-                        </div>
                       </div>
-                      <div className="flex flex-wrap justify-end gap-1 self-start">
+                      <div className="text-sm font-semibold text-muted max-[900px]:col-start-3">
+                        {!task.completed ? task.deadline ? (
+                          <>
+                            <time dateTime={task.deadline}>{task.deadline.replaceAll("-", "/")}</time>
+                            <div className={`mt-1 text-xs ${status.label === "已過期" ? "font-bold text-[#E24B4A]" : "font-normal text-light"}`}>{formatDeadline(task.deadline)}</div>
+                          </>
+                        ) : "未設定期限" : null}
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-1 max-[900px]:col-start-4 max-[900px]:row-start-1 max-[900px]:self-start">
                         {task.completed ? (
                           <>
                           <button type="button" className="px-2 text-xs text-muted underline" onClick={() => toggleComplete(task.id)}>取消完成</button>

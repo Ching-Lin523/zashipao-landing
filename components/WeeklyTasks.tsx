@@ -167,7 +167,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
               if (next.has(goal.id)) next.delete(goal.id); else next.add(goal.id);
               return next;
             })}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-white/60 focus-visible:outline-terracotta"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left focus-visible:outline-terracotta"
           >
             <svg className={`size-4 shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
@@ -203,11 +203,11 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
                   title={task.completed ? '取消完成' : '標記完成'}
                   disabled={sync.loading || sync.saving || !!sync.error || busy}
                   onClick={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))}
-                  className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-40 ${task.completed ? 'border-forest bg-forest text-white' : 'border-muted bg-white text-transparent hover:border-forest'}`}
+                  className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold transition-colors disabled:opacity-40 ${task.completed ? 'border-forest bg-forest text-white' : 'border-border bg-white text-forest hover:border-forest'}`}
                 >
-                  <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 12 4 4L19 6" /></svg>
+                  {task.completed ? '已完成' : '標記完成'}
                 </button>
-                <span><strong>第 {task.occurrenceNumber} 次</strong>{task.completed ? <span className="mt-1 block text-xs font-normal text-forest">已完成</span> : null}</span>
+                <strong>第 {task.occurrenceNumber} 次</strong>
               </div>
               {!task.completed && !task.archived ? <Link className="min-h-11 rounded-full border border-border px-3 py-2 text-sm font-bold leading-6 text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link> : null}
             </div>
