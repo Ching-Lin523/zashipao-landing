@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { browserAuth } from '@/lib/supabase/browser';
 import { useSharedTasks } from './useSharedTasks';
 import { TaskSessionBadge } from './TaskSessionBadge';
@@ -49,6 +49,8 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -97,6 +99,44 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     }
   }
 
+  function startRenaming(goal: Goal) {
+    setEditingGoal(goal);
+    setEditingTitle(goal.title);
+  }
+
+  async function saveGoalTitle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingGoal || busy || !sync.userId) return;
+    const title = editingTitle.trim();
+    if (!title) return;
+
+    setBusy(true);
+    setError('');
+    try {
+      const client = browserAuth();
+      const goalResult = await client.from('recurring_goals')
+        .update({ title })
+        .eq('user_id', sync.userId)
+        .eq('id', editingGoal.id)
+        .select('id');
+      if (goalResult.error || goalResult.data?.length !== 1) throw goalResult.error ?? new Error('Incomplete goal update');
+
+      const taskResult = await client.from('tasks')
+        .update({ title })
+        .eq('user_id', sync.userId)
+        .eq('recurring_goal_id', editingGoal.id);
+      if (taskResult.error) throw taskResult.error;
+
+      setGoals(current => current.map(goal => goal.id === editingGoal.id ? { ...goal, title } : goal));
+      setEditingGoal(null);
+      window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));
+    } catch {
+      setError('名稱未確認更新成功，請重新載入後再試。');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (ready && goals.length === 0) return null;
 
   return <div className="contents">
@@ -130,18 +170,23 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           <div className="mt-1 text-xs text-light">重複 · {cadenceLabel(goal)}完成 {goal.target_count} 次 · {shortDate(goal.starts_on)} 開始</div>
         </div>
         <div className="justify-self-end text-right text-xs font-semibold text-forest max-[900px]:col-start-2 max-[900px]:row-start-2 max-[900px]:justify-self-start">尚未開始</div>
-        <details className="relative justify-self-end max-[900px]:col-start-3 max-[900px]:row-start-1">
-          <summary className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-cream" aria-label={`管理 ${goal.title} 重複規則`}><span aria-hidden="true">•••</span></summary>
-          <div className="absolute right-0 z-20 mt-1 min-w-44 rounded-lg border border-border bg-paper p-1 shadow-lift">
-            <button type="button" disabled={busy} onClick={() => void deleteGoal(goal)} className="min-h-10 w-full rounded-md px-3 text-left text-sm font-bold text-[#E24B4A] hover:bg-[#FCEBEB] disabled:opacity-50">刪除重複規則</button>
-          </div>
-        </details>
+        <div className="flex items-center justify-end gap-1 max-[900px]:col-start-3 max-[900px]:row-start-1">
+          <button type="button" onClick={() => startRenaming(goal)} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
+            <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
+          </button>
+          <details className="relative">
+            <summary className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-cream" aria-label={`管理 ${goal.title} 重複規則`}><span aria-hidden="true">•••</span></summary>
+            <div className="absolute right-0 z-20 mt-1 min-w-44 rounded-lg border border-border bg-paper p-1 shadow-lift">
+              <button type="button" disabled={busy} onClick={() => void deleteGoal(goal)} className="min-h-10 w-full rounded-md px-3 text-left text-sm font-bold text-[#E24B4A] hover:bg-[#FCEBEB] disabled:opacity-50">刪除重複規則</button>
+            </div>
+          </details>
+        </div>
       </article>;
 
       return <div key={goal.id} className="contents">{occurrences.map(task => {
         const start = task.periodStart ?? task.occurrenceWeek;
         const end = task.periodEnd ?? task.occurrenceWeek;
-        return <article key={task.id} className={`grid min-h-[68px] grid-cols-[24px_32px_minmax(0,1fr)_140px_156px] items-center gap-3 rounded-lg border border-border p-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto] ${task.completed ? 'bg-forest-lt/45' : 'bg-white hover:border-border-d'}`}>
+        return <article key={task.id} className={`grid min-h-[68px] grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 rounded-lg border border-border p-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto] ${task.completed ? 'bg-forest-lt/45' : 'bg-white hover:border-border-d'}`}>
           <div className="max-[900px]:hidden" />
           <button
             type="button"
@@ -166,6 +211,9 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           <div className="flex items-center justify-end gap-1 max-[900px]:col-start-3 max-[900px]:row-start-1">
             {!task.completed && !task.archived ? <Link className="min-h-10 whitespace-nowrap rounded-full border border-border px-3 py-2 text-xs font-bold text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link> : null}
             {task.completed ? <button type="button" disabled={sync.loading || sync.saving || !!sync.error || busy} className="min-h-10 whitespace-nowrap px-2 text-xs text-muted underline disabled:opacity-40" onClick={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: false } : item))}>取消完成</button> : null}
+            <button type="button" onClick={() => startRenaming(goal)} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
+              <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
+            </button>
             <details className="relative">
               <summary className="inline-flex size-10 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-cream" aria-label={`管理 ${goal.title} 重複規則`}><span aria-hidden="true">•••</span></summary>
               <div className="absolute right-0 z-20 mt-1 min-w-44 rounded-lg border border-border bg-paper p-1 shadow-lift">
@@ -176,5 +224,17 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         </article>;
       })}</div>;
     })}</div>
+    {editingGoal ? <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setEditingGoal(null); }}>
+      <form onSubmit={saveGoalTitle} role="dialog" aria-modal="true" aria-labelledby="rename-recurring-title" className="w-full max-w-md rounded-lg border border-border bg-paper p-5 shadow-lift">
+        <h2 id="rename-recurring-title" className="text-lg font-black text-ink">重新命名重複待辦</h2>
+        <label className="mt-4 grid gap-1.5 text-sm font-bold text-muted">名稱
+          <input autoFocus required maxLength={200} value={editingTitle} onChange={event => setEditingTitle(event.target.value)} className="min-h-11 rounded-lg border border-border bg-white px-3 text-base font-normal text-ink outline-none focus:border-forest" />
+        </label>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" disabled={busy} onClick={() => setEditingGoal(null)} className="min-h-10 rounded-lg px-4 text-sm font-bold text-muted disabled:opacity-50">取消</button>
+          <button type="submit" disabled={busy || !editingTitle.trim()} className="min-h-10 rounded-lg bg-forest px-4 text-sm font-bold text-white disabled:opacity-50">{busy ? '儲存中…' : '儲存'}</button>
+        </div>
+      </form>
+    </div> : null}
   </div>;
 }
