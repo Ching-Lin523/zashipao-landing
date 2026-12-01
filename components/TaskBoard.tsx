@@ -23,23 +23,20 @@ function calendarDay(value: string) {
   return Date.UTC(year, month - 1, day) / 86400000;
 }
 
-const statusStyle: Record<TaskStatus, { label: string; className: string; rowClass: string; sort: number }> = {
+const statusStyle: Record<TaskStatus, { label: string; className: string; sort: number }> = {
   overdue: {
     label: "已過期",
     className: "bg-[#FCEBEB] text-[#E24B4A]",
-    rowClass: "border-l-[#E24B4A]",
     sort: 1
   },
   urgent: {
     label: "快到期",
     className: "bg-terracotta-lt text-terracotta",
-    rowClass: "border-l-terracotta",
     sort: 2
   },
   open: {
     label: "",
     className: "",
-    rowClass: "border-l-border-d",
     sort: 3
   }
 };
@@ -464,8 +461,8 @@ export function TaskBoard() {
         </div> : null}
         <p className="mb-3 text-sm text-muted">勾選事項後，可批次標記完成或選擇場次。拖曳左側把手調整順序。</p>
         <p role="status" className="sr-only">{sortNotice}</p>
-        <section className="overflow-hidden rounded-lg border border-border bg-paper">
-          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 border-l-4 border-l-transparent border-b border-border bg-cream-d px-4 py-3 text-xs font-bold uppercase tracking-normal text-muted max-[900px]:grid-cols-[24px_44px_minmax(0,1fr)_auto] max-[900px]:gap-2">
+        <section>
+          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 rounded-lg border border-border bg-cream-d px-4 py-3 text-xs font-bold uppercase tracking-normal text-muted max-[900px]:grid-cols-[24px_44px_minmax(0,1fr)_auto] max-[900px]:gap-2">
             <div />
             <label className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-bold text-muted">
           <input
@@ -485,8 +482,8 @@ export function TaskBoard() {
             <div />
           </div>
 
-          <div className="divide-y divide-border">
-            {!taskSync.loading && !taskSync.error && tasks.length === 0 ? <p className="p-6 text-sm text-muted">還沒有待辦，先新增一件想完成的事。</p> : null}
+          <div className="mt-2 space-y-2">
+            {!taskSync.loading && !taskSync.error && tasks.length === 0 ? <p className="rounded-lg border border-border bg-cream p-6 text-sm text-muted">還沒有待辦，先新增一件想完成的事。</p> : null}
             {sortedTasks.map((task) => {
               const status = statusStyle[getTaskStatus(task)];
               const isEditing = editingId === task.id;
@@ -505,8 +502,8 @@ export function TaskBoard() {
                     if (!taskSync.saving && !taskSync.loading && !taskSync.error && draggedId !== null && !task.completed && !isEditing) moveTask(draggedId, task.id);
                     setDraggedId(null); setDropId(null);
                   }}
-                  className={`border-l-4 px-4 py-3 transition-colors hover:bg-cream/70 ${dropId === task.id ? "ring-2 ring-inset ring-terracotta" : ""} ${draggedId === task.id ? "opacity-50" : ""} ${
-                    task.completed ? "border-l-forest bg-forest-lt/45" : `bg-white ${status.rowClass}`
+                  className={`rounded-lg border border-border p-2 transition-colors hover:bg-white/70 ${dropId === task.id ? "ring-2 ring-inset ring-terracotta" : ""} ${draggedId === task.id ? "opacity-50" : ""} ${
+                    task.completed ? "bg-forest-lt/45" : "bg-cream"
                   }`}
                   key={task.id}
                 >

@@ -105,7 +105,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
 
   if (ready && goals.length === 0) return null;
 
-  return <section aria-label="重複待辦" className="mb-6 rounded-lg border border-border bg-paper p-4">
+  return <section aria-label="重複待辦" className="mb-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 className="text-xl font-black text-ink">重複待辦</h2>
