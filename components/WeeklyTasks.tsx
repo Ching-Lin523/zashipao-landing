@@ -50,6 +50,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
   const [ready, setReady] = useState(false);
   const [revision, setRevision] = useState(0);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +95,10 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         next.delete(goal.id);
         return next;
       });
+      setSelectedIds(current => current.filter(id => {
+        const task = tasks.find(item => item.id === id);
+        return task && (task.recurringGoalId ?? task.weeklyGoalId) !== goal.id;
+      }));
       window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));
       setRevision(value => value + 1);
     } catch {
@@ -101,6 +106,13 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function completeSelected() {
+    if (!selectedIds.length) return;
+    const selected = new Set(selectedIds);
+    const saved = await setTasks(current => current.map(task => selected.has(task.id) ? { ...task, completed: true } : task));
+    if (saved) setSelectedIds([]);
   }
 
   if (ready && goals.length === 0) return null;
@@ -199,18 +211,16 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         {expanded ? <div className="mt-2 border-y border-border">{occurrences.map(task => <div key={task.id} className="border-t border-border py-3 first:border-t-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-h-11 items-center gap-3 text-sm text-ink">
-                <button
-                  type="button"
-                  aria-pressed={!!task.completed}
-                  aria-label={`${task.completed ? '取消完成' : '標記完成'}：${goal.title}第 ${task.occurrenceNumber} 次`}
-                  title={task.completed ? '取消完成' : '標記完成'}
-                  disabled={sync.loading || sync.saving || !!sync.error || busy}
-                  onClick={() => void setTasks(current => current.map(item => item.id === task.id ? { ...item, completed: !item.completed } : item))}
-                  className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold transition-colors disabled:opacity-40 ${task.completed ? 'border-forest bg-forest text-white' : 'border-border bg-white text-forest hover:border-forest'}`}
-                >
-                  {task.completed ? '已完成' : '標記完成'}
-                </button>
-                <strong>第 {task.occurrenceNumber} 次</strong>
+                <input
+                  type="checkbox"
+                  aria-label={`選取 ${goal.title}第 ${task.occurrenceNumber} 次`}
+                  disabled={sync.loading || sync.saving || !!sync.error || busy || !!task.completed || !!task.archived}
+                  checked={!task.completed && selectedIds.includes(task.id)}
+                  onChange={() => setSelectedIds(current => current.includes(task.id) ? current.filter(id => id !== task.id) : [...current, task.id])}
+                  className="size-5 shrink-0 cursor-pointer accent-forest disabled:cursor-default disabled:opacity-40"
+                />
+                <strong className={task.completed ? 'text-light line-through' : ''}>第 {task.occurrenceNumber} 次</strong>
+                {task.completed ? <span className="text-xs font-bold text-forest">已完成</span> : null}
               </div>
               {!task.completed && !task.archived ? <Link className="min-h-11 rounded-full border border-border px-3 py-2 text-sm font-bold leading-6 text-forest" href={`/sessions?tasks=${task.id}`}>選擇場次</Link> : null}
             </div>
@@ -218,5 +228,11 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           </div>)}</div> : null}
       </article>;
     })}</div>
+    {selectedIds.length ? <div className="fixed bottom-4 left-1/2 z-40 flex w-[min(760px,94vw)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-paper p-4 shadow-lift" role="region" aria-label="已選重複待辦操作">
+      <span className="text-sm font-bold">已選 {selectedIds.length} 件</span>
+      <button type="button" disabled={sync.loading || sync.saving || !!sync.error || busy} className="rounded-lg bg-forest px-4 py-2 text-sm font-bold text-white disabled:opacity-40" onClick={() => void completeSelected()}>標記完成</button>
+      <Link className="rounded-lg bg-terracotta px-4 py-2 text-sm font-bold text-ink" href={`/sessions?tasks=${selectedIds.join(',')}`}>選擇場次（已選 {selectedIds.length} 件）</Link>
+      <button type="button" className="px-3 py-2 text-sm text-muted" onClick={() => setSelectedIds([])}>取消選取</button>
+    </div> : null}
   </section>;
 }

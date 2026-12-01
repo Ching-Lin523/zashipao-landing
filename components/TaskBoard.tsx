@@ -586,7 +586,7 @@ export function TaskBoard() {
                         ) : null}
                         <TaskSessionBadge taskId={task.id} />
                       </div>
-                      <div className="text-sm font-semibold text-muted max-[900px]:col-start-3">
+                      <div className="justify-self-end text-right text-sm font-semibold text-muted max-[900px]:col-start-3">
                         {!task.completed ? task.deadline ? (
                           <>
                             <span className="mb-0.5 block text-[.68rem] font-bold text-light">預計完成</span>
