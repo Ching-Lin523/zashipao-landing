@@ -164,11 +164,11 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       const upcoming = viewDate < goal.starts_on;
       const stopped = !!goal.stopped_at;
       const actionButtons = <div className="flex shrink-0 items-center gap-1">
-        <button type="button" onClick={() => startRenaming(goal)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
-          <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
+        <button type="button" onClick={() => startRenaming(goal)} className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
+          <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
         </button>
-        <button type="button" disabled={busy} aria-label={`刪除 ${goal.title}`} title="刪除" onClick={() => void deleteGoal(goal)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#FCEBEB] hover:text-[#E24B4A] focus-visible:outline-terracotta disabled:opacity-50">
-          <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
+        <button type="button" disabled={busy} aria-label={`刪除 ${goal.title}`} title="刪除" onClick={() => void deleteGoal(goal)} className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#FCEBEB] hover:text-[#E24B4A] focus-visible:outline-terracotta disabled:opacity-50">
+          <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
         </button>
       </div>;
 
