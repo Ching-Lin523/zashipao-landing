@@ -408,10 +408,11 @@ export function TaskBoard() {
           </button> : null}
           {createError && <p role="alert" className="mt-3 text-sm text-terracotta">{createError}</p>}
         </form>
-        <section aria-label="待辦事項">
+        <WeeklyTasks refreshKey={weeklyRefresh} />
+
+        <section aria-label="一次性代辦" className="mt-6">
           <div className="mb-3">
-            <h2 className="text-xl font-black text-ink">待辦事項</h2>
-            <p className="mt-1 text-sm text-muted">單次與重複事項使用相同操作；重複事項會標示日期區間與第幾次。</p>
+            <h2 className="text-xl font-black text-ink">一次性代辦</h2>
           </div>
           <p role="status" className="sr-only">{sortNotice}</p>
 
@@ -424,8 +425,7 @@ export function TaskBoard() {
           </div>
 
           <div className="mt-2 space-y-2">
-            <WeeklyTasks refreshKey={weeklyRefresh} />
-            {!taskSync.loading && !taskSync.error && tasks.length === 0 ? <p className="rounded-lg border border-border bg-cream p-6 text-sm text-muted">還沒有待辦，先新增一件想完成的事。</p> : null}
+            {!taskSync.loading && !taskSync.error && activeTasks.length === 0 ? <p className="rounded-lg border border-border bg-cream p-6 text-sm text-muted">還沒有一次性代辦。</p> : null}
             {sortedTasks.map((task) => {
               const status = statusStyle[getTaskStatus(task)];
               const isEditing = editingId === task.id;

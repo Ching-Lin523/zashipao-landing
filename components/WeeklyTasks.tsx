@@ -139,7 +139,10 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
 
   if (ready && goals.length === 0) return null;
 
-  return <div className="contents">
+  return <section aria-label="重複代辦" className="mb-6">
+    <div className="mb-3">
+      <h2 className="text-xl font-black text-ink">重複代辦</h2>
+    </div>
     <div className="mb-3 flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border bg-cream px-3 py-2">
       <p className="text-xs leading-relaxed text-muted">重複事項依查看日期顯示；每一次都可獨立完成或安排場次。</p>
       <div className="grid justify-items-start gap-1 sm:justify-items-end">
@@ -151,7 +154,14 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     </div>
     {error ? <p role="alert" className="mb-2 text-sm text-terracotta">{error} <button type="button" className="underline" onClick={() => setRevision(value => value + 1)}>重新載入</button></p> : null}
     {!ready && !error ? <p role="status" className="mb-2 text-sm text-muted">正在準備重複待辦…</p> : null}
-    <div className="space-y-2">{goals.map(goal => {
+    <div className="grid grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 rounded-lg border border-border bg-cream-d px-3 py-2 text-xs font-bold text-muted max-[900px]:hidden">
+      <div />
+      <div />
+      <div>項目</div>
+      <div className="text-right">期間</div>
+      <div className="text-right">操作</div>
+    </div>
+    <div className="mt-2 space-y-2">{goals.map(goal => {
       const stopped = !!goal.stopped_at;
       const occurrences = tasks
         .filter(task => (task.recurringGoalId ?? task.weeklyGoalId) === goal.id)
@@ -162,7 +172,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         })
         .sort((a, b) => (a.occurrenceNumber ?? 0) - (b.occurrenceNumber ?? 0));
 
-      if (viewDate < goal.starts_on) return <article key={goal.id} className="grid min-h-[68px] grid-cols-[24px_32px_minmax(0,1fr)_140px_156px] items-center gap-3 rounded-lg border border-border bg-white p-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto]">
+      if (viewDate < goal.starts_on) return <article key={goal.id} className="grid min-h-[68px] grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 rounded-lg border border-border bg-white p-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto]">
         <div className="max-[900px]:hidden" />
         <div className="max-[900px]:hidden" />
         <div className="min-w-0 max-[900px]:col-span-2">
@@ -174,12 +184,9 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
           <button type="button" onClick={() => startRenaming(goal)} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
             <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
           </button>
-          <details className="relative">
-            <summary className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-cream" aria-label={`管理 ${goal.title} 重複規則`}><span aria-hidden="true">•••</span></summary>
-            <div className="absolute right-0 z-20 mt-1 min-w-44 rounded-lg border border-border bg-paper p-1 shadow-lift">
-              <button type="button" disabled={busy} onClick={() => void deleteGoal(goal)} className="min-h-10 w-full rounded-md px-3 text-left text-sm font-bold text-[#E24B4A] hover:bg-[#FCEBEB] disabled:opacity-50">刪除重複規則</button>
-            </div>
-          </details>
+          <button type="button" disabled={busy} onClick={() => void deleteGoal(goal)} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-[#FCEBEB] hover:text-[#E24B4A] disabled:opacity-50" aria-label={`刪除 ${goal.title} 重複規則`} title="刪除重複規則">
+            <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
+          </button>
         </div>
       </article>;
 
@@ -214,12 +221,9 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
             <button type="button" onClick={() => startRenaming(goal)} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:text-forest" aria-label={`重新命名 ${goal.title}`} title="重新命名">
               <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
             </button>
-            <details className="relative">
-              <summary className="inline-flex size-10 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-cream" aria-label={`管理 ${goal.title} 重複規則`}><span aria-hidden="true">•••</span></summary>
-              <div className="absolute right-0 z-20 mt-1 min-w-44 rounded-lg border border-border bg-paper p-1 shadow-lift">
-                <button type="button" disabled={busy} onClick={() => void deleteGoal(goal)} className="min-h-10 w-full rounded-md px-3 text-left text-sm font-bold text-[#E24B4A] hover:bg-[#FCEBEB] disabled:opacity-50">刪除重複規則</button>
-              </div>
-            </details>
+            <button type="button" disabled={busy} onClick={() => void deleteGoal(goal)} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-[#FCEBEB] hover:text-[#E24B4A] disabled:opacity-50" aria-label={`刪除 ${goal.title} 重複規則`} title="刪除重複規則">
+              <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>
+            </button>
           </div>
         </article>;
       })}</div>;
@@ -236,5 +240,5 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         </div>
       </form>
     </div> : null}
-  </div>;
+  </section>;
 }
