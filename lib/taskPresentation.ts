@@ -33,7 +33,9 @@ export function recurringTaskMeta(task: RecurringTask): string | null {
 export function showTaskInBookingPeriod(task: RecurringTask, currentDate: string, selectedIds: number[]): boolean {
   if (!task.recurringGoalId && !task.weeklyGoalId) return true;
   const start = task.periodStart ?? task.occurrenceWeek;
-  const end = task.periodEnd ?? task.occurrenceWeek;
+  const weekEnd = task.occurrenceWeek ? new Date(`${task.occurrenceWeek}T00:00:00Z`) : null;
+  if (weekEnd) weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+  const end = task.periodEnd ?? (weekEnd && Number.isFinite(weekEnd.getTime()) ? weekEnd.toISOString().slice(0,10) : undefined);
   const isCurrent = !!start && !!end && start <= currentDate && currentDate <= end;
   return isCurrent || (typeof task.id === 'number' && selectedIds.includes(task.id));
 }

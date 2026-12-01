@@ -5,11 +5,17 @@ import { browserAuth } from '@/lib/supabase/browser';
 import { RoomTopicPicker, roomTopics } from './RoomTopicPicker';
 import { RoomKindPicker } from './RoomKindPicker';
 import { type RoomKind } from '@/lib/roomGuidance';
+import { useSharedTasks } from './useSharedTasks';
+import { BookingTaskSelectionList } from './BookingTaskSelectionList';
+import { formatSessionRange } from '@/lib/timeZone';
+type Reserved = { id: string; sessions: { title: string; starts_at: string; ends_at: string } | null };
 type Status = { eligible: boolean; qualifying_sessions: number; pending_sessions?: number };
 export function CreateGuidedRoom() {
   const router = useRouter();
   const [status, setStatus] = useState<Status | null>(null);
-  const [tasks, setTasks] = useState<{id:number; title:string}[]>([]);
+  const [allTasks,, taskSync] = useSharedTasks();
+  const tasks = allTasks.filter(task => !task.completed && !task.archived);
+  const [bookings, setBookings] = useState<Reserved[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [kind, setKind] = useState<RoomKind>('quiet');
   const [title, setTitle] = useState<string>(roomTopics[0].title);
@@ -18,6 +24,9 @@ export function CreateGuidedRoom() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  useEffect(() => {
+    if (!taskSync.loading && !taskSync.error) setSelected(ids => ids.filter(id => allTasks.some(task => task.id === id && !task.completed && !task.archived)));
+  }, [allTasks, taskSync.loading, taskSync.error]);
   useEffect(() => {
     let active = true;
     let generation = 0;
@@ -28,29 +37,36 @@ export function CreateGuidedRoom() {
       const {data:{user}} = await db.auth.getUser();
       if (!active || token !== generation) return;
       if (!user) { setError('請先登入，再查看開房資格。'); return; }
-      const [result, taskResult] = await Promise.all([
+      const [result, bookingResult] = await Promise.all([
         db.rpc('get_hosting_status'),
-        db.from('tasks').select('id,title').eq('user_id',user.id).eq('completed',false).eq('archived',false).order('id'),
+        db.from('bookings').select('id,sessions(title,starts_at,ends_at)').eq('user_id',user.id),
       ]);
       if (!active || token !== generation) return;
-      if (result.error || taskResult.error) { setError('暫時無法載入，請重新整理後再試。'); return; }
-      setStatus(result.data as Status); setTasks(taskResult.data ?? []);
+      if (result.error || bookingResult.error) { setError('暫時無法載入，請重新整理後再試。'); return; }
+      setStatus(result.data as Status); setBookings((bookingResult.data ?? []) as unknown as Reserved[]);
     }
     void load().catch(() => { if (active) setError('連線失敗，請重新整理。'); });
-    const {data:{subscription}} = browserAuth().auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') { ++generation; setStatus(null); setTasks([]); setSelected([]); setError('帳號狀態已變更，請重新整理後繼續。'); }
+    let userId: string | null | undefined;
+    const {data:{subscription}} = browserAuth().auth.onAuthStateChange((event, session) => {
+      const nextId = session?.user.id ?? null;
+      if (event === 'INITIAL_SESSION') { userId = nextId; return; }
+      if (event !== 'SIGNED_OUT' && nextId === userId) return;
+      userId = nextId;
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') { ++generation; setStatus(null); setBookings([]); setSelected([]); setError('帳號狀態已變更，請重新整理後繼續。'); }
     });
     return () => { active=false; subscription.unsubscribe(); };
   }, []);
   const end = start && Number.isFinite(new Date(start).getTime()) ? new Date(new Date(start).getTime() + 55 * 60000).toLocaleString('zh-TW', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '';
+  const conflicts = bookings.filter(({sessions:s}) => s && Date.parse(s.starts_at) < new Date(start).getTime()+55*60000 && Date.parse(s.ends_at) > new Date(start).getTime());
   const field = 'min-h-11 w-full rounded-lg border border-border bg-cream px-3 py-2';
   return <>
     <p className="mb-5 leading-7 text-muted">參加五場、每場累計至少 40 分鐘，就能開房邀請大家一起開始。</p>
-    {error ? <p role="alert" className="mb-4 text-ink">{error}</p> : null}
+    {error && !status?.eligible ? <p role="alert" className="mb-4 text-ink">{error}</p> : null}
     {!status ? (!error ? <p role="status">正在確認資格…</p> : null) : !status.eligible ? <p className="rounded-lg border border-border p-5">目前已累積 {Math.min(5,status.qualifying_sessions)} / 5 場。{status.qualifying_sessions >= 5 ? '開房資格尚待系統開放。' : '繼續參與，你也能成為發起人。'}{Boolean(status.pending_sessions) && <span className="mt-2 block">另有出席紀錄待對帳；目前進度只計入已確認的場次。</span>}</p> : <form className="grid gap-5" onSubmit={async event => {
       event.preventDefault(); if (lock.current) return;
       const date = new Date(start);
       if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) { setError('請選擇未來的開始時間。'); return; }
+      if (conflicts.length) { setError('請先調整時間，避開已預約場次。'); return; }
       if (!selected.length) { setError('請選一件本場想完成的待辦。'); return; }
       lock.current=true; setBusy(true); setError('');
       try {
@@ -58,7 +74,7 @@ export function CreateGuidedRoom() {
         if (rpcError) throw rpcError;
         router.push('/my-sessions'); router.refresh();
       } catch (e) {
-        const messages:Record<string,string>={HOSTING_LOCKED:'尚未取得開房資格。',BOOKING_TIME_CONFLICT:'這個時段已有預約，請選其他時間。',INVALID_START:'請選擇未來 12 週內的時間。',INVALID_TASKS:'所選待辦已變更，請重新整理。',TASKS_REQUIRED:'請選一件待辦。'};
+        const messages:Record<string,string>={HOSTING_LOCKED:'尚未取得開房資格。',BOOKING_TIME_CONFLICT:'這 55 分鐘內與你已預約的場次重疊，請調整開始時間，或先取消原本的預約。',INVALID_START:'請選擇未來 12 週內的時間。',INVALID_TASKS:'所選待辦已變更，請重新整理。',TASKS_REQUIRED:'請選一件待辦。'};
         setError(messages[(e as {message?:string}).message ?? ''] ?? '建立結果未確認。請先到已預約場次查看，再決定是否重試。');
       } finally { lock.current=false; setBusy(false); }
     }}>
@@ -68,9 +84,11 @@ export function CreateGuidedRoom() {
         <p className="text-sm text-muted">{kind==='hosted'?'你將擔任主持人，帶大家開場與收尾；系統會提醒流程。':'你是本場發起人，不需主持；系統會提醒分享目標、開始專注與結束。'}</p>
         <RoomTopicPicker value={title} onChange={setTitle} />
         <label className="grid gap-2">開始時間<input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className={field}/><span className="text-sm text-muted">此欄位使用裝置時區：{zone}。{end ? `結束時間：${end}。` : ''}共 55 分鐘，最多 5 人，包含你。</span></label>
-        <fieldset className="grid gap-2"><legend className="mb-2">本場想做的事</legend>{tasks.map(task=><label key={task.id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-cream"><input className="mt-1 h-5 w-5 shrink-0 accent-forest" type="checkbox" checked={selected.includes(task.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,task.id]:ids.filter(id=>id!==task.id))}/><span className="min-w-0 flex-1 break-words leading-7">{task.title}</span></label>)}{!tasks.length?<a href="/tasks" className="text-forest underline">先新增一件待辦</a>:null}</fieldset>
+        {conflicts.length > 0 && <div role="alert" className="rounded-lg border border-coral bg-cream p-4"><p className="font-bold">這個時段與已預約場次重疊</p>{conflicts.map(booking => <p key={booking.id} className="mt-2 text-sm"><a className="text-forest underline" href={`/my-sessions#${booking.id}`}>{booking.sessions!.title} · {formatSessionRange(booking.sessions!.starts_at,booking.sessions!.ends_at,zone || 'UTC')}</a></p>)}<p className="mt-2 text-sm">請調整開始時間，或先取消原本的預約。</p></div>}
+        <section aria-label="本場想做的事"><h2 className="font-bold">本場想做的事</h2><p className="mt-2 text-sm text-muted">已選 {selected.length} 件。重複事項依開始日期顯示已建立的週期，展開可選第幾次。</p>{taskSync.loading ? <p role="status">載入待辦中…</p> : taskSync.error ? <p role="alert">待辦載入失敗，請重新整理。</p> : <BookingTaskSelectionList tasks={tasks} selectedIds={selected} disabled={busy} date={start ? start.slice(0,10) : undefined} readOnlyTitles onToggle={(id,checked)=>setSelected(ids=>checked?[...ids,id]:ids.filter(item=>item!==id))}/>}<a href="/tasks" className="text-sm text-forest underline">管理我的待辦</a></section>
         <p className="text-sm text-muted">3 分鐘分享目標、47 分鐘專注、5 分鐘自由交流。建立後會公開顯示，並自動替你預約。</p>
-        <button disabled={!selected.length} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50">{busy?'建立中…':'建立並預約'}</button>
+        {error ? <div role="alert" className="rounded-lg border border-coral bg-cream p-4 text-ink"><p>{error}</p>{error.includes('重疊') || error.includes('未確認') ? <a href="/my-sessions" className="mt-2 inline-block font-semibold text-forest underline">查看已預約場次 →</a> : null}</div> : null}
+        <button disabled={!selected.length || conflicts.length > 0 || taskSync.loading || !!taskSync.error} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50">{busy?'建立中…':'建立並預約'}</button>
       </fieldset>
     </form>}
   </>;

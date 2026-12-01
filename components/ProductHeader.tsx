@@ -8,7 +8,7 @@ const links = [
   ['/tasks', '我的待辦清單'],
 ] as const;
 
-export function ProductHeader({ active }: { active: typeof links[number][0] }) {
+export function ProductHeader({ active }: { active?: typeof links[number][0] }) {
   return <header className="border-b border-border bg-paper/95">
     <div className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-[5%] py-3 max-[900px]:grid-cols-[minmax(0,1fr)_auto]">
       <Logo />

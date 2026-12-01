@@ -1,56 +1,36 @@
 'use client';
-import { SessionReflection } from './SessionReflection';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { browserAuth } from '@/lib/supabase/browser';
-import { formatSessionRange, formatSessionTime, timeZoneAbbreviation } from '@/lib/timeZone';
 import { displaySessionTitle } from '@/lib/sessionTitle';
 import { snapshotTaskDisplayTitle } from '@/lib/taskPresentation';
+import { formatSessionRange } from '@/lib/timeZone';
 import { useTimeZone } from './TimeZoneProvider';
-
-type Result = { finished_at?: string | null; title: string; starts_at: string; ends_at: string; total_count: number; completed_count: number; tasks: { id: number; title: string; completed: boolean }[] };
-export function SessionResult({ sessionId, showSessionHeading = true }: { sessionId: string; showSessionHeading?: boolean }) {
-  const { timeZone } = useTimeZone();
-  const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setLoading(true); setResult(null); setError('');
-    void (async () => {
-      try {
-        const { data, error } = await browserAuth().rpc('get_session_result', { p_session_id: sessionId });
-        if (!active) return;
-        if (error) throw error;
-        setResult(data as Result);
-      } catch (e) {
-        if (!active) return;
-        const message = (e as { message?: string }).message;
-        setError(message === 'RESULT_UNAVAILABLE' ? '這場活動結束時尚未啟用成果紀錄，因此沒有保存當時的完成狀態。' : message === 'SESSION_NOT_ENDED' ? '場次尚未結束，請稍後重新載入成果。' : message === 'BOOKING_REQUIRED' || message === 'AUTH_REQUIRED' ? '請登入預約這場活動的帳號查看成果。' : '暫時無法載入成果，請重試。');
-      } finally { if (active) setLoading(false); }
-    })();
-    const { data: { subscription } } = browserAuth().auth.onAuthStateChange(event => {
-      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
-      active = false; setResult(null); setRetry(value => value + 1);
-    });
-    return () => { active = false; subscription.unsubscribe(); };
-  }, [sessionId, retry]);
-  return <section aria-label="本場成果">
-    {loading ? <p role="status">正在載入本場成果…</p> : null}
-    {error ? <p role="alert" className="text-muted">{error} <button className="underline" onClick={() => setRetry(value => value + 1)}>重新載入</button></p> : null}
-    {result ? <>
-      <p className="text-sm font-bold text-forest">{result.finished_at ? '你已提前結束本場' : '本場已結束'}</p>
-      {showSessionHeading ? <>
-        <h2 className="mt-3 text-3xl font-black">{displaySessionTitle(result.title)}</h2>
-        <p className="mt-3 text-sm text-muted">{formatSessionRange(result.starts_at, result.ends_at, timeZone)}</p>
-      </> : null}
-      <SessionReflection key={sessionId} sessionId={sessionId} />
-      <div className="my-6 rounded-xl bg-forest-lt p-6 text-center text-forest"><p>本場成果</p><p className="mt-2 text-4xl font-bold">{result.completed_count} / {result.total_count} <span className="text-lg">件完成</span></p></div>
-      <p className="mb-4 text-sm text-muted">{result.finished_at ? `已於 ${formatSessionTime(result.finished_at, timeZone)} ${timeZoneAbbreviation(timeZone, result.finished_at)} 保存你的成果。` : '這是場次結束時的紀錄。'}之後修改待辦不會影響本場成果。</p>
-      <ul className="grid gap-3">{result.tasks.map(task => <li key={task.id} className="flex items-start justify-between gap-4 rounded-xl bg-cream p-4"><span className="min-w-0 break-words">{snapshotTaskDisplayTitle(task.title)}</span><span className={`shrink-0 text-sm ${task.completed ? 'font-bold text-forest' : 'text-muted'}`}>{task.completed ? '已完成' : '未完成'}</span></li>)}</ul>
-      {!result.tasks.length ? <p className="text-muted">本場沒有保留的待辦項目。</p> : null}
-    </> : null}
-    <div className="mt-6 flex flex-wrap gap-3"><Link href="/tasks" className="rounded-full border border-border px-5 py-3 text-sm">回到我的待辦清單</Link><Link href="/sessions" className="rounded-full bg-terracotta px-5 py-3 text-sm font-bold text-white">安排下一場 →</Link></div>
-  </section>;
+type Review = { title: string; starts_at: string; ends_at: string; ongoing: boolean; tasks: {id:number;title:string;completed:boolean}[] };
+export function SessionResult({sessionId,showSessionHeading=true}:{sessionId:string;showSessionHeading?:boolean}) {
+ const {timeZone}=useTimeZone();
+ const [review,setReview]=useState<Review|null>(null);
+ const [error,setError]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [retry,setRetry]=useState(0);
+ const [busy,setBusy]=useState<number|null>(null);
+ const lock=useRef(false);
+ useEffect(()=>{let active=true;setLoading(true);setReview(null);setError('');
+ void (async()=>{try{const {data,error}=await browserAuth().rpc('session_review_tasks',{p_session_id:sessionId});if(error)throw error;if(active)setReview(data as Review);}catch{if(active)setError('暫時無法載入本場進度，請確認已登入預約帳號後重試。');}finally{if(active)setLoading(false);}})();
+ const {data:{subscription}}=browserAuth().auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){active=false;setReview(null);setRetry(x=>x+1);}});
+ return()=>{active=false;subscription.unsubscribe();};},[sessionId,retry]);
+ return <section aria-label="待辦勾選紀錄">
+ {loading&&<p role="status">載入本場進度中…</p>}
+ {error&&<p role="alert">{error} <button className="underline" onClick={()=>setRetry(x=>x+1)}>重新載入</button></p>}
+ {review&&<>
+ {showSessionHeading&&<><h2 className="mt-3 text-3xl font-bold">{displaySessionTitle(review.title)}</h2><p className="mt-3 text-sm text-muted">{formatSessionRange(review.starts_at,review.ends_at,timeZone)}</p></>}
+ <h3 className="mt-6 text-base font-bold">待辦勾選紀錄</h3>
+ <p className="my-3 text-sm text-muted">已沿用房間裡的勾選，不用再填一次。漏勾的事項可以在這裡補記完成，並同步到待辦。</p>
+ <p className="mb-4 text-sm text-muted">{review.tasks.filter(t=>t.completed).length} / {review.tasks.length} 件已完成</p>
+ <ul className="grid gap-3">{review.tasks.map(task=><li key={task.id}><label className="flex items-start gap-3 rounded-lg border border-border bg-paper p-4"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-forest" checked={task.completed} disabled={task.completed||busy!==null} onChange={async()=>{if(lock.current)return;lock.current=true;setBusy(task.id);setError('');try{const {data,error}=await browserAuth().rpc('session_review_tasks',{p_session_id:sessionId,p_complete_task:task.id});if(error)throw error;setReview(data as Review);window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));}catch{setError('尚未確認補記成功，請重新載入確認後再試。');}finally{lock.current=false;setBusy(null);}}}/><span className="min-w-0 break-words">{snapshotTaskDisplayTitle(task.title)}</span>{busy===task.id&&<span role="status">保存中…</span>}</label></li>)}</ul>
+ {!review.tasks.length&&<p className="text-sm text-muted">這場沒有選待辦。</p>}
+ {review.ongoing&&<Link href={`/sessions/room/${sessionId}`} className="inline-block rounded-lg border border-border px-5 py-3 text-sm">返回房間</Link>}
+ </>}
+ <div className="mt-6 flex flex-wrap gap-3"><Link href="/tasks" className="rounded-lg border border-border px-5 py-3 text-sm">回到我的待辦清單</Link><Link href="/sessions" className="rounded-lg bg-coral px-5 py-3 text-sm font-bold text-ink">安排下一場 →</Link></div>
+ </section>;
 }

@@ -11,9 +11,9 @@ const publicLinks = [
 ];
 
 const memberLinks = [
+  { href: '/my-sessions', label: '已預約場次' },
   { href: '/sessions', label: '可預約場次' },
-  { href: '/my-sessions', label: '我的場次' },
-  { href: '/tasks', label: '待辦清單' }
+  { href: '/tasks', label: '我的待辦清單' }
 ];
 
 export function NavigationMenu() {

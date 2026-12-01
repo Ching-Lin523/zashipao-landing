@@ -13,8 +13,8 @@ type RecurringGroup = {
   isCurrent: boolean;
 };
 
-function recurringGroups(tasks: Task[], selectedIds: number[]) {
-  const currentDate = new Intl.DateTimeFormat('en-CA', {
+function recurringGroups(tasks: Task[], selectedIds: number[], date?: string) {
+  const currentDate = date || new Intl.DateTimeFormat('en-CA', {
     year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date());
   const groups = new Map<string, RecurringGroup>();
@@ -31,7 +31,7 @@ function recurringGroups(tasks: Task[], selectedIds: number[]) {
       period,
       tasks: [],
       isCurrent: !!(task.periodStart && task.periodEnd && task.periodStart <= currentDate && currentDate <= task.periodEnd)
-        || (!task.periodStart && task.occurrenceWeek === currentDate)
+        || (!task.periodStart && showTaskInBookingPeriod(task, currentDate, []))
     };
     group.tasks.push(task);
     groups.set(key, group);
@@ -49,16 +49,20 @@ export function BookingTaskSelectionList({
   tasks,
   selectedIds,
   disabled,
-  onToggle
+  onToggle,
+  date,
+  readOnlyTitles = false
 }: {
   tasks: Task[];
   selectedIds: number[];
   disabled: boolean;
   onToggle: (taskId: number, checked: boolean) => void;
+  date?: string;
+  readOnlyTitles?: boolean;
 }) {
   const [activeKind, setActiveKind] = useState<'one-time' | 'recurring'>('one-time');
   const oneTimeTasks = tasks.filter(task => !task.recurringGoalId && !task.weeklyGoalId);
-  const groups = recurringGroups(tasks, selectedIds);
+  const groups = recurringGroups(tasks, selectedIds, date);
   const shownKind = oneTimeTasks.length && groups.length
     ? activeKind
     : oneTimeTasks.length ? 'one-time' : 'recurring';
@@ -102,7 +106,7 @@ export function BookingTaskSelectionList({
             disabled={disabled}
             onChange={event => onToggle(task.id, event.target.checked)}
           />
-          <BookedTaskContent task={task} disabled={disabled} />
+          {readOnlyTitles ? <span className="min-w-0 break-words py-2">{task.title}</span> : <BookedTaskContent task={task} disabled={disabled} />}
         </div>)}
       </div>
     </section> : null}
@@ -117,7 +121,7 @@ export function BookingTaskSelectionList({
               <span className="min-w-0">
                 <span className="block font-medium text-ink">{group.title}</span>
                 <span className="mt-1 block text-xs leading-relaxed text-muted">
-                  {group.period} · {group.isCurrent ? '目前期間' : '本場已選的過去期間'} · {group.tasks.length} 次未完成{selectedInGroup ? ` · 已選 ${selectedInGroup} 次` : ''}
+                  {group.period} · {group.isCurrent ? '目前期間' : '本場已選的其他期間'} · {group.tasks.length} 次未完成{selectedInGroup ? ` · 已選 ${selectedInGroup} 次` : ''}
                 </span>
               </span>
               <span aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-transform group-open:rotate-180 group-hover:bg-cream">

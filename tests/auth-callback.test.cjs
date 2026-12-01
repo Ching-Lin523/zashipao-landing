@@ -39,7 +39,7 @@ test('provider error bypasses exchange and signup errors return to login', async
 test('untrusted next values cannot redirect outside the site', async () => {
  for (const target of ['https://evil.example', '//evil.example', '/\\evil.example', '/tasks\r\nLocation:evil']) {
   const r = await setup().run('?code=test&next=' + encodeURIComponent(target));
-  assert.equal(r.url, 'https://preview.example.com/sessions');
+  assert.equal(r.url, 'https://preview.example.com/my-sessions');
  }
  assert.equal(helpers.authRedirect('/sessions/book?session=abc'), '/sessions/book?session=abc');
 });

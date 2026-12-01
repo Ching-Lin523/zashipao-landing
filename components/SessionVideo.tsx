@@ -6,7 +6,6 @@ import { LeaveRoomButton } from './LeaveRoomButton';
 import { BackgroundBlurControl } from './BackgroundBlurControl';
 import { RoomControls } from './RoomWorkspace';
 import { RoomChat } from './RoomChat';
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LiveKitRoom, RoomAudioRenderer, ParticipantTile, TrackToggle, StartAudio, useTracks, useConnectionState, useLocalParticipant } from '@livekit/components-react';
 import { Room, Track, LocalVideoTrack } from 'livekit-client';
@@ -33,15 +32,17 @@ export function SessionVideo({ sessionId, saving = false, hostId, phase }: { ses
   const [capture, setCapture] = useState<boolean | VideoCaptureOptions>(false);
   const [preference, setPreference] = useState<{ enabled: boolean; blur: boolean } | null>(null);
   useEffect(() => {
+    let initial = { enabled: false, blur: false };
     try {
       const saved = sessionStorage.getItem(`room-camera:${sessionId}`);
       if (saved) {
         const value = JSON.parse(saved);
         if (typeof value.enabled === 'boolean' && Date.now() - value.at >= 0 && Date.now() - value.at < 300000) {
-          setPreference({ enabled: value.enabled, blur: value.blur === true });
+          initial = { enabled: value.enabled, blur: value.blur === true };
         }
       }
-    } catch { /* Without a recent preview, return to the waiting room. */ }
+    } catch { /* Connect without publishing media when settings are unavailable. */ }
+    setPreference(initial);
   }, [sessionId]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -76,8 +77,8 @@ export function SessionVideo({ sessionId, saving = false, hostId, phase }: { ses
         let options: boolean | VideoCaptureOptions = preference.enabled;
         if (preference.enabled && preference.blur) {
           const { BackgroundProcessor, supportsBackgroundProcessors } = await import('@livekit/track-processors');
-          if (!supportsBackgroundProcessors()) { setError('此瀏覽器不支援背景模糊。請返回等候區調整設定後再進房。'); return; }
-          options = { processor: BackgroundProcessor({ mode: 'background-blur', blurRadius: 12 }) };
+          if (!supportsBackgroundProcessors()) { options = false; setError('此瀏覽器不支援背景模糊，已先關閉鏡頭。可用下方鏡頭按鈕自行開啟。'); }
+          else options = { processor: BackgroundProcessor({ mode: 'background-blur', blurRadius: 12 }) };
         }
         const data = await videoRequest(sessionId, 'join', controller.signal);
         if (active.current && !controller.signal.aborted) { setCapture(options); setCredentials(data); try { sessionStorage.removeItem(`room-camera:${sessionId}`); } catch {} }
@@ -105,15 +106,14 @@ export function SessionVideo({ sessionId, saving = false, hostId, phase }: { ses
       <RoomChat sessionId={sessionId} />
 
     </LiveKitRoom></div> : <div className="flex min-h-[240px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-paper/25 bg-paper/5 p-6 text-center">
-      <p role="status" className="mb-3 font-bold">{pending ? '正在沿用等候區設定，加入房間…' : preference ? '連線已停止' : '請先在等候區確認鏡頭畫面'}</p>
-      <p className="mb-4 text-sm text-paper/70">鏡頭與背景模糊沿用剛剛的選擇，麥克風保持靜音。</p>
+      <p role="status" className="mb-3 font-bold">{pending ? '正在連線…' : '影音尚未連線'}</p>
+      <p className="mb-4 text-sm text-paper/70">連線後即可直接調整鏡頭、麥克風與模糊背景。</p>
       {preference && !pending && <button className="min-h-11 rounded-lg bg-forest px-5 text-sm font-bold" onClick={() => void connect()}>重新連線</button>}
-      {!pending && <Link href={`/sessions/waiting/${sessionId}`} className="mt-4 text-sm underline">返回等候區調整設定</Link>}
     </div>}
 
     <RoomSharingDialog phase={phase} sessionId={sessionId} onStay={async () => { await room.localParticipant.setMicrophoneEnabled(false); }} onLeave={async () => {
-      active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.replace(`/sessions/result/${sessionId}`);
+      active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.replace('/sessions');
     }} />
-    <RoomControls><LeaveRoomButton disabled={saving || pending} onLeave={async () => { active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.push('/my-sessions'); }} /></RoomControls>
+    <RoomControls><LeaveRoomButton disabled={saving || pending} onLeave={async () => { active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.push('/sessions'); }} /></RoomControls>
   </section>;
 }

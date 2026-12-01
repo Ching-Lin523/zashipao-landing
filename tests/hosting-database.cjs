@@ -27,14 +27,21 @@ const {randomUUID}=require('node:crypto');
  check(await scalar('select verified_seconds from reconciled_attendance where session_id=$1',[ids[0]]),2400,'duplicate does not add seconds');
  await event(0,'overlap','participant_joined',1200);await event(0,'overlap','participant_left',3000);
  check(await scalar('select verified_seconds from reconciled_attendance where session_id=$1',[ids[0]]),3000,'overlapping reconnects union');
- for(let i=1;i<5;i++){await event(i,'p','participant_joined',-60);await event(i,'p','participant_left',2400);}
+ for(let i=1;i<4;i++){await event(i,'p','participant_joined',-60);await event(i,'p','participant_left',2400);}
  check(await scalar('select count(*)::int from hosting_eligibility'),0,'gate closed prevents unlock');
  await q('update attendance_release_gate set validated=true');
- await event(4,'p','participant_joined',-60,await scalar("select event_id from attendance_events where session_id=$1 and event_type='participant_joined'",[ids[4]]));
+ await event(3,'p','participant_joined',-60,await scalar("select event_id from attendance_events where session_id=$1 and event_type='participant_joined'",[ids[3]]));
+ check(await scalar('select count(*)::int from hosting_eligibility'),0,'four qualifying sessions do not unlock');
+ await event(4,'p','participant_joined',-60);await event(4,'p','participant_left',2400);
  check(await scalar('select count(*)::int from hosting_eligibility'),1,'five sessions unlock once');
  check(await scalar('select count(*)::int from hosting_notification_outbox'),1,'one notification per user');
  await event(5,'short','participant_joined',0);await event(5,'short','participant_left',2399);
  check(await scalar('select count(*)::int from reconciled_attendance where verified_seconds>=2400'),5,'under forty minutes does not qualify');
+ await event(5,'return','participant_joined',3000);await event(5,'return','participant_left',3001);
+ check(await scalar('select verified_seconds from reconciled_attendance where session_id=$1',[ids[5]]),2400,'offline gap excluded; separate visits total exactly forty minutes');
+ await assert.rejects(()=>event(5,'return','participant_left',3001),/ATTENDANCE_EVENT_CONFLICT/);
+ check(await scalar('select verified_seconds from reconciled_attendance where session_id=$1',[ids[5]]),2400,'repeated leave with new event id does not double count');
+ check(await scalar('select count(*)::int from hosting_notification_outbox'),1,'sixth qualifying session does not notify again');
  const template={from:'test@example.invalid',subject:'Test',text:'Test body'};
  const claim=async(t=template)=>scalar('select claim_hosting_email($1)',[t]);
  const job=await claim();

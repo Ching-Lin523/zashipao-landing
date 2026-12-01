@@ -47,7 +47,11 @@ export function MySessions() {
   useEffect(() => { void load(); window.addEventListener('focus', load); window.addEventListener('zashipao-bookings-updated', load); return () => { ++request.current; window.removeEventListener('focus', load); window.removeEventListener('zashipao-bookings-updated', load); }; }, [load]);
   const visible = owner === sync.userId ? bookings : [];
   const ended = (booking: Booking) => !!booking.session_results?.finished_at || !!booking.sessions && now !== null && Date.parse(booking.sessions.ends_at) <= now;
-  const upcoming = visible.filter(booking => !ended(booking));
+  const upcoming = visible.filter(booking => !ended(booking)).sort((a, b) => {
+    const startA = Date.parse(a.sessions?.starts_at ?? '');
+    const startB = Date.parse(b.sessions?.starts_at ?? '');
+    return (Number.isFinite(startA) ? startA : Infinity) - (Number.isFinite(startB) ? startB : Infinity) || a.id.localeCompare(b.id);
+  });
   const past = visible.filter(ended).sort((a, b) => Date.parse(b.session_results?.finished_at ?? b.sessions?.ends_at ?? '') - Date.parse(a.session_results?.finished_at ?? a.sessions?.ends_at ?? ''));
   const shown = view === 'past' ? past : upcoming;
   return <main className="min-h-screen bg-paper">

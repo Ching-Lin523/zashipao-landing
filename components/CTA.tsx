@@ -1,4 +1,4 @@
-import { ButtonLink } from "./ButtonLink";
+import { LandingActions } from "./LandingActions";
 
 export function CTA() {
   return (
@@ -14,9 +14,7 @@ export function CTA() {
           <p className="mb-7 text-base leading-[1.75] text-ink/70">
             不用先變得很有自制力。選一場適合的時間，帶著那件事進來。
           </p>
-          <ButtonLink href="/signup" className="min-h-12 px-8 py-3.5 text-base">
-            免費加入雜事房
-          </ButtonLink>
+          <LandingActions footer />
           <div className="mt-4 text-sm text-ink/70">不用下載，打開瀏覽器就能參加</div>
         </div>
       </div>
