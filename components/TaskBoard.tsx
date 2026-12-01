@@ -459,12 +459,16 @@ export function TaskBoard() {
             setUndoIds([]);
           }}>復原</button>
         </div> : null}
-        <p className="mb-3 text-sm text-muted">勾選事項後，可批次標記完成或選擇場次。拖曳左側把手調整順序。</p>
-        <p role="status" className="sr-only">{sortNotice}</p>
-        <section>
-          <div className="grid grid-cols-[24px_44px_minmax(0,1fr)_140px_96px] items-center gap-3 rounded-lg border border-border bg-cream-d px-4 py-3 text-xs font-bold uppercase tracking-normal text-muted max-[900px]:grid-cols-[24px_44px_minmax(0,1fr)_auto] max-[900px]:gap-2">
-            <div />
-            <label className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-bold text-muted">
+        <section aria-label="一次性待辦">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-xl font-black text-ink">一次性待辦</h2>
+                <span className="text-xs font-semibold text-light">{activeTasks.length} 項</span>
+              </div>
+              <p className="mt-1 text-sm text-muted">勾選後可批次標記完成或選擇場次；拖曳左側把手調整順序。</p>
+            </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-muted">
           <input
             type="checkbox"
             className="size-5 cursor-pointer accent-forest disabled:cursor-default"
@@ -477,10 +481,8 @@ export function TaskBoard() {
           />
           <span>全選</span>
             </label>
-            <div />
-            <div className="max-[900px]:hidden">預計完成</div>
-            <div />
           </div>
+          <p role="status" className="sr-only">{sortNotice}</p>
 
           <div className="mt-2 space-y-2">
             {!taskSync.loading && !taskSync.error && tasks.length === 0 ? <p className="rounded-lg border border-border bg-cream p-6 text-sm text-muted">還沒有待辦，先新增一件想完成的事。</p> : null}
@@ -502,8 +504,8 @@ export function TaskBoard() {
                     if (!taskSync.saving && !taskSync.loading && !taskSync.error && draggedId !== null && !task.completed && !isEditing) moveTask(draggedId, task.id);
                     setDraggedId(null); setDropId(null);
                   }}
-                  className={`rounded-lg border border-border p-2 transition-colors hover:bg-white/70 ${dropId === task.id ? "ring-2 ring-inset ring-terracotta" : ""} ${draggedId === task.id ? "opacity-50" : ""} ${
-                    task.completed ? "bg-forest-lt/45" : "bg-cream"
+                  className={`rounded-lg border border-border p-2 transition-colors ${dropId === task.id ? "ring-2 ring-inset ring-terracotta" : ""} ${draggedId === task.id ? "opacity-50" : ""} ${
+                    task.completed ? "bg-forest-lt/45" : "bg-white hover:border-border-d"
                   }`}
                   key={task.id}
                 >
@@ -587,10 +589,11 @@ export function TaskBoard() {
                       <div className="text-sm font-semibold text-muted max-[900px]:col-start-3">
                         {!task.completed ? task.deadline ? (
                           <>
+                            <span className="mb-0.5 block text-[.68rem] font-bold text-light">預計完成</span>
                             <time dateTime={task.deadline}>{task.deadline.replaceAll("-", "/")}</time>
                             <div className={`mt-1 text-xs ${status.label === "已過期" ? "font-bold text-[#E24B4A]" : "font-normal text-light"}`}>{formatDeadline(task.deadline)}</div>
                           </>
-                        ) : "未設定期限" : null}
+                        ) : <><span className="mb-0.5 block text-[.68rem] font-bold text-light">預計完成</span>未設定期限</> : null}
                       </div>
                       <div className="flex flex-wrap justify-end gap-1 max-[900px]:col-start-4 max-[900px]:row-start-1 max-[900px]:self-start">
                         {task.completed ? (

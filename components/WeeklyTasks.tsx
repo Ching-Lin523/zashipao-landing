@@ -105,10 +105,13 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
 
   if (ready && goals.length === 0) return null;
 
-  return <section aria-label="重複待辦" className="mb-6">
+  return <section aria-label="重複待辦" className="mb-7">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="text-xl font-black text-ink">重複待辦</h2>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-xl font-black text-ink">重複待辦</h2>
+          <span className="text-xs font-semibold text-light">{goals.length} 項</span>
+        </div>
         <p className="mt-1 text-sm text-muted">每個規則依自己的日期區間計算。</p>
       </div>
       <div className="grid justify-items-start gap-1 sm:justify-items-end">
@@ -123,7 +126,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
     <div className="mt-3 space-y-2">{goals.map(goal => {
       const upcoming = viewDate < goal.starts_on;
       const stopped = !!goal.stopped_at;
-      if (upcoming) return <article key={goal.id} className="rounded-lg border border-border bg-cream p-2">
+      if (upcoming) return <article key={goal.id} className="rounded-lg border border-border bg-white p-2">
         <div className="flex items-center gap-2">
           <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 px-2 py-1">
             <p className="truncate text-[.95rem] font-bold leading-relaxed text-ink">{goal.title}</p>
@@ -156,7 +159,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       const progress = Math.min(100, Math.round(completed / Math.max(1, target) * 100));
       const first = occurrences[0];
       const expanded = expandedIds.has(goal.id);
-      return <article key={goal.id} className="rounded-lg border border-border bg-cream p-2">
+      return <article key={goal.id} className="rounded-lg border border-border bg-white p-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
