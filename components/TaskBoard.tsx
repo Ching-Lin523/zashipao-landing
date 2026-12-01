@@ -595,7 +595,7 @@ export function TaskBoard() {
                           </>
                         ) : "未設定期限"}
                       </div>
-                      <div className="flex flex-wrap justify-end gap-1 max-[900px]:col-span-4 max-[900px]:justify-end">
+                      <div className="flex flex-wrap justify-end gap-1 max-[900px]:col-start-4 max-[900px]:row-start-1 max-[900px]:self-start">
                         {task.completed ? (
                           <>
                           <button type="button" className="px-2 text-xs text-muted underline" onClick={() => toggleComplete(task.id)}>取消完成</button>
