@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { browserAuth } from '@/lib/supabase/browser';
 
 type Status = { loading: boolean; failed: boolean; sessions?: PublicSession[]; bookings: Record<string, string> };
+type BookingRow = {
+  id: string;
+  session_id: string;
+  sessions: Omit<PublicSession, 'booked_count'> | null;
+};
 const Context = createContext<Status>({ loading: true, failed: false, bookings: {} });
 export function useSessionBookingStatus() {
   return useContext(Context);
@@ -24,10 +29,15 @@ export function SessionBookingStatus({ children }: { children: ReactNode }) {
         if (!active || token !== generation) return;
         if (authError && authError.name !== 'AuthSessionMissingError') throw authError;
         if (!user) { setStatus({ loading: false, failed: false, bookings: {} }); return; }
-        const { data, error } = await client.from('bookings').select('id,session_id,sessions(id,title,starts_at,ends_at,capacity,room_kind,guidance_version)').eq('user_id', user.id);
+        const detailed = await client.from('bookings').select('id,session_id,sessions(id,title,starts_at,ends_at,capacity,room_kind,guidance_version)').eq('user_id', user.id);
+        const fallback = detailed.error
+          ? await client.from('bookings').select('id,session_id,sessions(id,title,starts_at,ends_at,capacity)').eq('user_id', user.id)
+          : null;
+        const data = (fallback ? fallback.data : detailed.data) as unknown as BookingRow[] | null;
+        const error = fallback ? fallback.error : detailed.error;
         if (!active || token !== generation) return;
         if (error) throw error;
-        setStatus({ loading: false, failed: false, sessions: (data ?? []).flatMap(row => { const session = row.sessions as unknown as Omit<PublicSession, 'booked_count'> | null; return session && Date.parse(session.ends_at) > Date.now() ? [{...session, booked_count: 0}] : []; }), bookings: Object.fromEntries((data ?? []).map(row => [row.session_id, row.id])) });
+        setStatus({ loading: false, failed: false, sessions: (data ?? []).flatMap(row => { const session = row.sessions; return session && Date.parse(session.ends_at) > Date.now() ? [{...session, booked_count: 0}] : []; }), bookings: Object.fromEntries((data ?? []).map(row => [row.session_id, row.id])) });
       } catch { if (active && token === generation) setStatus({ loading: false, failed: true, bookings: {} }); }
     };
     const { data: { subscription } } = browserAuth().auth.onAuthStateChange(() => {
