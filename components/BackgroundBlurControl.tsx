@@ -32,7 +32,7 @@ export function BackgroundBlurControl({ track, onChange }: { track?: LocalVideoT
       } catch (e) {
         if (current === generation.current) setError((e as Error).message === 'UNSUPPORTED' ? '此瀏覽器不支援背景模糊，可改用新版 Chrome。' : '背景模糊未能套用，請關閉鏡頭或稍後重試。');
       } finally { busy.current = false; setPending(false); }
-    }}><BackgroundBlurIcon />{pending ? '處理中…' : enabled ? '關閉背景模糊' : '模糊背景'}</button>
+    }}><BackgroundBlurIcon />{pending ? '處理中…' : '背景模糊'}</button>
     {error && <p role="alert" className="mt-2 max-w-sm text-xs">{error}</p>}
   </div>;
 }

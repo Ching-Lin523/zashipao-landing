@@ -105,7 +105,7 @@ function SessionListContent({ sessions: publicSessions, tasks, failed, roomKinds
 }
 
 function SessionCapacity({ session }: { session: PublicSession }) {
-  const { loading, bookings } = useSessionBookingStatus();
-  if (!loading && bookings[session.id]) return null;
-  return <span className="text-sm text-muted">{session.booked_count} / {session.capacity} 人</span>;
+  const { counts } = useSessionBookingStatus();
+  const count = counts?.[session.id] ?? session.booked_count;
+  return <span className="text-sm text-muted">{count >= 0 ? `${count}／${session.capacity} 人已報名` : '報名人數暫時無法載入'}</span>;
 }

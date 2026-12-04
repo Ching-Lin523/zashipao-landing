@@ -1,10 +1,12 @@
 'use client';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PublicSession } from '@/lib/publicSessions';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { bookingError } from '@/lib/bookingErrors';
 import { browserAuth } from '@/lib/supabase/browser';
 
-type Status = { loading: boolean; failed: boolean; sessions?: PublicSession[]; bookings: Record<string, string> };
+type Status = { loading: boolean; failed: boolean; sessions?: PublicSession[]; counts?: Record<string, number>; bookings: Record<string, string> };
 type BookingRow = {
   id: string;
   session_id: string;
@@ -37,7 +39,10 @@ export function SessionBookingStatus({ children }: { children: ReactNode }) {
         const error = fallback ? fallback.error : detailed.error;
         if (!active || token !== generation) return;
         if (error) throw error;
-        setStatus({ loading: false, failed: false, sessions: (data ?? []).flatMap(row => { const session = row.sessions; return session && Date.parse(session.ends_at) > Date.now() ? [{...session, booked_count: 0}] : []; }), bookings: Object.fromEntries((data ?? []).map(row => [row.session_id, row.id])) });
+        const countResult = await client.rpc('my_session_counts');
+        if (!active || token !== generation) return;
+        const counts: Record<string, number> = countResult.error ? {} : Object.fromEntries((countResult.data ?? []).map((row: { session_id: string; booked_count: number }) => [row.session_id, row.booked_count]));
+        setStatus({ loading: false, failed: false, counts, sessions: (data ?? []).flatMap(row => { const session = row.sessions; return session && Date.parse(session.ends_at) > Date.now() ? [{...session, booked_count: counts[row.session_id] ?? -1}] : []; }), bookings: Object.fromEntries((data ?? []).map(row => [row.session_id, row.id])) });
       } catch { if (active && token === generation) setStatus({ loading: false, failed: true, bookings: {} }); }
     };
     const { data: { subscription } } = browserAuth().auth.onAuthStateChange(() => {
@@ -54,6 +59,10 @@ export function SessionBookingStatus({ children }: { children: ReactNode }) {
 }
 export function SessionBookingAction({ sessionId, full, tasks, startsAt, endsAt }: { sessionId: string; full: boolean; tasks: string; startsAt?: string; endsAt?: string }) {
   const { loading, failed, bookings } = useSessionBookingStatus();
+  const router = useRouter();
+  const bookingLock = useRef(false);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingFailure, setBookingFailure] = useState('');
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(timer); }, []);
   const inProgress = !!startsAt && !!endsAt && Date.parse(startsAt) <= now && Date.parse(endsAt) > now;
@@ -61,5 +70,16 @@ export function SessionBookingAction({ sessionId, full, tasks, startsAt, endsAt 
   if (failed) return <Link href="/my-sessions" className="text-sm text-terracotta underline">無法確認預約，查看我的場次</Link>;
   if (bookings[sessionId]) return <div className="flex items-center justify-self-end gap-3"><span className="text-sm font-bold text-forest">已預約</span><Link prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-forest px-5 py-2.5 text-sm font-bold text-forest no-underline transition-colors hover:bg-forest hover:text-white motion-reduce:transition-none" href={inProgress ? `/sessions/room/${sessionId}` : `/my-sessions#${bookings[sessionId]}`}>{inProgress ? '進入房間' : '查看預約'}</Link></div>;
   if (full) return <button disabled className="min-h-11 justify-self-end rounded-lg border border-border px-5 py-2 text-muted">已額滿</button>;
-  return <Link prefetch={false} className="inline-flex min-h-11 items-center justify-self-end rounded-lg bg-terracotta px-5 py-2.5 text-sm font-black text-ink no-underline transition hover:-translate-y-px hover:bg-terracotta-d motion-reduce:transform-none motion-reduce:transition-none" href={`/sessions/book?session=${sessionId}${tasks ? `&tasks=${encodeURIComponent(tasks)}` : ''}`}>預約這場 <span aria-hidden="true">→</span></Link>;
+  return <div><button type="button" disabled={bookingBusy} className="inline-flex min-h-11 items-center rounded-lg bg-terracotta px-5 py-2.5 text-sm font-black text-ink disabled:opacity-40" onClick={async () => {
+    if (bookingLock.current) return;
+    bookingLock.current = true; setBookingBusy(true); setBookingFailure('');
+    try {
+      const { error } = await browserAuth().rpc('book_session', { p_session_id: sessionId, p_task_ids: [] });
+      if (error) throw error;
+      router.push(`/sessions/book?session=${sessionId}&reserved=1${tasks ? `&tasks=${encodeURIComponent(tasks)}` : ''}`);
+    } catch (error) {
+      setBookingFailure(bookingError((error as { message?: string })?.message ?? ''));
+      bookingLock.current = false; setBookingBusy(false);
+    }
+  }}>{bookingBusy ? '預約中…' : '預約這場 →'}</button>{bookingFailure && <p role="alert" className="mt-2 text-sm text-terracotta">{bookingFailure}</p>}</div>;
 }

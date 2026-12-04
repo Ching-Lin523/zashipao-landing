@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CloudBooking } from '@/components/CloudBooking';
 import { getPublicSessions } from '@/lib/publicSessions';
-export const metadata = { title: '選擇本場雜事 — 雜事房' };
+export const metadata = { title: '確認預約 — 雜事房' };
 export const dynamic = 'force-dynamic';
 export default async function BookSessionPage({ searchParams }: { searchParams: { session?: string; tasks?: string } }) {
   let sessions;

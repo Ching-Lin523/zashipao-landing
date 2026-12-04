@@ -6,7 +6,7 @@ type BookingFlowStepsProps = {
 export function BookingFlowSteps({ current, selectedTaskCount = 0 }: BookingFlowStepsProps) {
   const steps = [
     { number: 1, label: "選擇場次" },
-    { number: 2, label: "決定這場要做什麼" }
+    { number: 2, label: "確認預約" }
   ] as const;
 
   return (
