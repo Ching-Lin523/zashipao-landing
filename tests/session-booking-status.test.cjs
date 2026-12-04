@@ -1,11 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
-function render(status, props = {}) {
+function render(status, props = {}, calls = []) {
  const exports = {};
  const jsx = (type, props) => ({ type, ...props });
  const code = ts.transpileModule(fs.readFileSync('components/SessionBookingStatus.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
- vm.runInNewContext(code, { exports, require: name => name === 'react/jsx-runtime' ? { jsx, jsxs: jsx } : name === 'react' ? { createContext: () => ({}), useContext: () => status, useState: initial => [typeof initial === "function" ? initial() : initial, () => {}], useEffect: () => {} } : name === 'next/link' ? { default: 'a' } : {}, encodeURIComponent });
+ vm.runInNewContext(code, { exports, require: name => name === 'react/jsx-runtime' ? { jsx, jsxs: jsx } : name === 'react' ? { useRef: value => ({ current: value }), createContext: () => ({}), useContext: () => status, useState: initial => [typeof initial === "function" ? initial() : initial, () => {}], useEffect: () => {} } : name === 'next/navigation' ? { useRouter: () => ({ push: url => calls.push(url) }) } : name === '@/lib/supabase/browser' ? { browserAuth: () => ({ rpc: async (...args) => { calls.push(args); return { error: null }; } }) } : name === 'next/link' ? { default: 'a' } : {}, encodeURIComponent });
  return exports.SessionBookingAction({ sessionId: 'session', full: false, tasks: '', ...props });
 }
 test('booked sessions link to the existing booking even when full', () => {
@@ -17,7 +17,12 @@ test('loading and failed lookups do not offer a duplicate booking action', () =>
  assert.equal(render({ loading: true }).children, '確認預約中…');
  assert.equal(render({ failed: true }).href, '/my-sessions');
 });
-test('unbooked sessions preserve task selection and full sessions are disabled', () => {
- assert.equal(render({ bookings: {} }, { tasks: '1,2' }).href, '/sessions/book?session=session&tasks=1%2C2');
+test('booking click reserves once before navigating and preserves task selection', async () => {
+ const calls = [];
+ const button = render({ bookings: {} }, { tasks: '1,2' }, calls).children[0];
+ await Promise.all([button.onClick(), button.onClick()]);
+ assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), ['book_session', { p_session_id: 'session', p_task_ids: [] }]);
+ assert.equal(calls[1], '/sessions/book?session=session&reserved=1&tasks=1%2C2');
+ assert.equal(calls.length, 2);
  assert.equal(render({ bookings: {} }, { full: true }).disabled, true);
 });

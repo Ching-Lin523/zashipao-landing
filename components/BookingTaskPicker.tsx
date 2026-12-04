@@ -24,7 +24,7 @@ export function BookingTaskPicker({ bookingId, taskIds, disabled, onSaved }: {
   }}>安排本場待辦</button>;
   return <section aria-label="安排本場待辦" className="my-4 rounded-xl border border-border p-4">
     <h3 className="font-bold">這場想完成哪些事？</h3>
-    <p className="mt-2 text-xs text-muted">至少保留一件未完成待辦。移除項目不會刪除原本的待辦，也不影響預約名額。</p>
+    <p className="mt-2 text-xs text-muted">待辦選填，只有你看得到。移除項目不會刪除原本的待辦，也不影響預約名額。</p>
     <TaskSyncStatus />
     <fieldset disabled={busy || adding || disabled || sync.loading || sync.saving || !!sync.error}>
       <BookingTaskSelectionList
@@ -61,7 +61,7 @@ export function BookingTaskPicker({ bookingId, taskIds, disabled, onSaved }: {
       {notice ? <p role="status" className="mb-3 text-sm text-forest">{notice}</p> : null}
       {error ? <p role="alert" className="my-3 text-sm text-terracotta">{error}</p> : null}
       <div className="flex gap-3">
-        <button type="button" disabled={!selected.length} className="rounded-full bg-terracotta px-4 py-2 text-sm font-bold text-white disabled:opacity-40" onClick={async () => {
+        <button type="button" disabled={busy} className="rounded-full bg-terracotta px-4 py-2 text-sm font-bold text-white disabled:opacity-40" onClick={async () => {
           setBusy(true); setError('');
           try {
             const { error } = await browserAuth().rpc('update_booking_tasks', { p_booking_id: bookingId, p_task_ids: selected });

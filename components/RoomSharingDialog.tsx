@@ -34,7 +34,7 @@ export function RoomSharingDialog({ phase, sessionId, onStay, onLeave, preview =
     </div>
     <h2 id="sharing-title" className="text-2xl font-bold">今天的共做告一段落了！</h2>
     <p id="sharing-description" className="mt-4 text-sm leading-7 text-muted">辛苦了，謝謝你一起專注。接下來是自由聊天時間，可以留下，也可以先離開。</p>
-    <p className="mt-2 text-sm leading-6 text-muted">房間會在第 55 分鐘關閉。留下後麥克風維持靜音，想說話再自行開啟。</p>
+    <p className="mt-2 text-sm leading-6 text-muted">交流倒數結束後會自動離開。麥克風維持靜音，想說話再開啟。</p>
     {error ? <p role="alert" className="mt-3 text-sm">{error}</p> : null}
     <div className="mt-6 flex flex-wrap gap-3">
       <button autoFocus disabled={busy} onClick={() => void choose(false)} className="min-h-11 rounded-lg bg-coral px-5 py-2 font-bold text-ink disabled:opacity-50">留下聊聊</button>

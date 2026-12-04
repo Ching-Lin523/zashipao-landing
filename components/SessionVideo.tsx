@@ -19,7 +19,7 @@ function VideoTiles({ hostId }: { hostId?: string | null }) {
   const state = useConnectionState();
   const hostPresent = !!hostId && tracks.some(track => track.participant.identity === hostId);
   return <>
-    <p role="status" className="mb-3 text-sm">{state === 'connected' ? `影音已連線 · ${tracks.length} 人` : state === 'reconnecting' ? '影音重新連線中…' : '影音連線中…'}</p>
+    <p role="status" className="mb-3 text-sm">{state === 'connected' ? `${tracks.length} 人在線` : state === 'reconnecting' ? '影音重新連線中…' : '影音連線中…'}</p>
     {hostId && state === 'connected' && !hostPresent ? <p role="status" className="mb-3 rounded-lg border border-paper/20 p-3 text-sm text-paper">主持人暫未連線，系統仍會引導流程，你可以照常共做。</p> : null}
     <div className={`room-tile-grid grid gap-3 ${tracks.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>{tracks.map(track => <div key={track.participant.identity} className="relative min-w-0"><ParticipantTile trackRef={track} className="h-full w-full aspect-video overflow-hidden rounded-lg border border-paper/15" />{hostId === track.participant.identity ? <span className="absolute left-2 top-2 rounded-lg bg-ink px-2 py-1 text-xs text-paper" aria-label="主持人">♛ 主持人</span> : null}</div>)}</div>
     <RoomControls><TrackToggle source={Track.Source.Camera} showIcon>鏡頭</TrackToggle><TrackToggle source={Track.Source.Microphone} showIcon>麥克風</TrackToggle><StartAudio label="開啟播放聲音" /><BackgroundBlurControl track={cameraTrack?.track instanceof LocalVideoTrack ? cameraTrack.track : undefined} /></RoomControls>
@@ -94,8 +94,7 @@ export function SessionVideo({ sessionId, saving = false, hostId, phase }: { ses
     return () => clearTimeout(timer);
   }, [connect, preference]);
   return <section className="room-video min-w-0 text-paper" aria-label="同場視訊">
-    <h2 className="mb-2 font-bold">同場視訊</h2>
-    <p className="mb-4 text-sm leading-6 text-paper/70">鼓勵開著鏡頭，安靜陪伴彼此；不方便露臉也能參加。麥克風預設靜音。</p>
+    <h2 className="sr-only">同場視訊</h2>
     {attendanceUnavailable ? <p role="status" className="mb-3 text-sm text-paper/80">參與時數暫時無法記錄；仍可繼續共做。</p> : null}
     {error ? <p role="alert" className="mb-3 rounded-lg border border-coral p-3 text-sm text-paper">{error}</p> : null}
     {credentials ? <div data-lk-theme="default" className="room-connection rounded-lg"><LiveKitRoom room={room} token={credentials.token} serverUrl={credentials.serverUrl} connect audio={false} video={capture}

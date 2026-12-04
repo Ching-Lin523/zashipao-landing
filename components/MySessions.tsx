@@ -20,6 +20,7 @@ export function MySessions() {
   const [tasks, , sync] = useSharedTasks();
   const request = useRef(0);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [counts, setCounts] = useState<Record<string, { booked_count: number; capacity: number }>>({});
   const [owner, setOwner] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -40,6 +41,9 @@ export function MySessions() {
       const { data, error } = await browserAuth().from('bookings').select('id,session_id,sessions(title,starts_at,ends_at),session_results(*),booking_tasks(task_id)').eq('user_id', sync.userId).order('created_at', { ascending: false });
       if (token !== request.current) return;
       if (error) throw error;
+      const countResult = await browserAuth().rpc('my_session_counts');
+      if (token !== request.current) return;
+      setCounts(countResult.error ? {} : Object.fromEntries((countResult.data ?? []).map((row: { session_id: string; booked_count: number; capacity: number }) => [row.session_id, row])));
       setBookings(data as unknown as Booking[]); setOwner(sync.userId);
     } catch { if (token === request.current) setError('無法讀取預約，請稍後重試。'); }
     finally { if (token === request.current) setLoading(false); }
@@ -95,6 +99,7 @@ export function MySessions() {
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-bold">{session ? displaySessionTitle(session.title) : '場次已停止公開'}</h2>
           <span className="rounded bg-forest-lt px-2 py-1 text-xs font-bold text-forest">已預約</span>
+          <span className="text-sm text-muted">{counts[booking.session_id] ? `${counts[booking.session_id].booked_count}／${counts[booking.session_id].capacity} 人已報名` : '報名人數暫時無法載入'}</span>
         </div>
         {session ? <p className="mt-2 text-muted">{formatSessionRange(session.starts_at, session.ends_at, timeZone)}</p> : null}
         <div className="my-4 grid gap-2">{sync.loading ? <p>正在載入本場待辦…</p> : booking.booking_tasks.map(item => {
@@ -103,7 +108,6 @@ export function MySessions() {
             {task ? <BookedTaskContent task={task} disabled={!!busy} /> : <span>待辦已移除</span>}
             {!started ? <button type="button" disabled={!!busy || sync.loading || sync.saving || !!sync.error} title="從本場移除" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-terracotta disabled:opacity-40" aria-label={`從本場移除${task?.title ?? '待辦'}`} onClick={async () => {
               const remaining = booking.booking_tasks.filter(other => Number(other.task_id) !== Number(item.task_id)).map(other => Number(other.task_id));
-              if (!remaining.length) { setError('本場至少需要一件待辦，請先用「安排本場待辦」加入其他項目，或取消整場預約。'); return; }
               if (!window.confirm(`將「${task?.title ?? '這件待辦'}」移出本場？原本的待辦會保留。`)) return;
               setBusy(booking.id); setError('');
               try {

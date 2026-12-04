@@ -1,14 +1,14 @@
 'use client';
-import { roomPhaseLabels, type RoomKind, type RoomPhase } from '@/lib/roomGuidance';
-export function RoomGuidance({ kind, phase, hostFallback = false }: { kind: RoomKind; phase: RoomPhase; hostName?: string | null; hostFallback?: boolean }) {
+import { type RoomKind, type RoomPhase } from '@/lib/roomGuidance';
+export function RoomGuidance({ kind, phase, hostFallback = false, quickTest = false }: { kind: RoomKind; phase: RoomPhase; hostName?: string | null; quickTest?: boolean; hostFallback?: boolean }) {
   const message = phase === 'opening'
-    ? (kind === 'hosted' ? '在聊天留下一個小目標。主持人會帶大家簡單開場，第三分鐘一起開始。' : '在聊天留下一個小目標。第三分鐘一起開始，各自安靜專注。')
-    : phase === 'focus' ? '開始做眼前的一件事吧。麥克風保持靜音，需要說話可以用聊天。'
-    : phase === 'sharing' ? '今天的共做完成了！勾選進度，可以留下聊聊，也可以直接離開。'
-    : phase === 'closing' ? '最後一分鐘，準備道別。房間結束後，會帶你前往預約下一場。'
-    : '本場已結束，謝謝你今天願意開始。';
-  return <div className="basis-full rounded-lg border border-border bg-cream px-4 py-3 text-ink">
-    {hostFallback ? <p className="mb-2 text-sm text-ink">本場主持人已取消參與，改為安靜房，由系統引導。</p> : null}
-    <div role="status" aria-live="polite" aria-atomic="true"><p className="text-sm font-bold">{phase === 'closing' ? '◷ ' : ''}{roomPhaseLabels[phase]}</p><p className="mt-1 text-sm leading-6">{message}</p></div>
+    ? (kind === 'hosted' ? '跟著主持人，分享這場想做的事。' : '在「聊天」分享今天要做的事，寫好就可以開始。')
+    : phase === 'sharing' ? '可以留下聊聊，或直接離開。'
+    : phase === 'closing' ? (quickTest ? '即將結束，時間到將自動離開。' : '最後一分鐘，時間到將自動離開。')
+    : '';
+  if (!message && !hostFallback) return null;
+  return <div className="basis-full text-sm leading-6 text-muted" role="status" aria-live="polite" aria-atomic="true">
+    {hostFallback ? <p>主持人未參與，本場改為安靜房。</p> : null}
+    {message ? <p>{message}</p> : null}
   </div>;
 }

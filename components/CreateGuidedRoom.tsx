@@ -10,21 +10,19 @@ import { BookingTaskSelectionList } from './BookingTaskSelectionList';
 import { formatSessionRange } from '@/lib/timeZone';
 type Reserved = { id: string; sessions: { title: string; starts_at: string; ends_at: string } | null };
 type Status = { eligible: boolean; qualifying_sessions: number; pending_sessions?: number };
-type CreatedRoom = { sessionId: string; bookingId?: string };
 export function CreateGuidedRoom() {
   const router = useRouter();
   const [status, setStatus] = useState<Status | null>(null);
   const [allTasks,, taskSync] = useSharedTasks();
   const tasks = allTasks.filter(task => !task.completed && !task.archived);
   const [bookings, setBookings] = useState<Reserved[]>([]);
+  const [created, setCreated] = useState<string | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [kind, setKind] = useState<RoomKind>('quiet');
   const [title, setTitle] = useState<string>(roomTopics[0].title);
   const [start, setStart] = useState('');
   const [zone, setZone] = useState('');
   const [error, setError] = useState('');
-  const [taskError, setTaskError] = useState('');
-  const [created, setCreated] = useState<CreatedRoom | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   useEffect(() => {
@@ -63,15 +61,16 @@ export function CreateGuidedRoom() {
   const conflicts = bookings.filter(({sessions:s}) => s && Date.parse(s.starts_at) < new Date(start).getTime()+55*60000 && Date.parse(s.ends_at) > new Date(start).getTime());
   const field = 'min-h-11 w-full rounded-lg border border-border bg-cream px-3 py-2';
   if (created) return <section className="grid gap-5" aria-labelledby="created-room-title">
-    <div className="rounded-lg border border-forest bg-forest-lt p-5">
+    <div role="status" className="rounded-lg border border-forest bg-forest-lt p-5">
       <p className="text-sm font-bold text-forest">步驟 1 已完成</p>
       <h2 id="created-room-title" className="mt-1 text-2xl font-bold">房間已建立並替你預約</h2>
-      <p className="mt-2 text-sm text-muted">場次資訊已公開。你的待辦清單與勾選內容只有你看得到，不會顯示給其他參與者。</p>
+      <p className="mt-2 text-sm text-muted">關閉這個頁面也不會取消房間。</p>
+      <a href={`/sessions/waiting/${created}`} className="mt-2 inline-block text-forest underline">查看場次連結</a>
     </div>
     <div>
       <p className="text-sm font-bold text-forest">步驟 2（選填）</p>
       <h2 className="mt-1 text-xl font-bold">安排我這場要做的事</h2>
-      <p className="mt-2 text-sm text-muted">可現在加入，也可以稍後到「已預約場次」再安排。</p>
+      <p className="mt-2 text-sm text-muted">你的待辦清單與勾選內容只有你看得到，不會顯示給其他參與者。也可以稍後到「已預約場次」再安排。</p>
     </div>
     {taskSync.loading
       ? <p role="status">載入待辦中…</p>
@@ -80,21 +79,24 @@ export function CreateGuidedRoom() {
         : <BookingTaskSelectionList tasks={tasks} selectedIds={selected} disabled={busy} date={start.slice(0,10)} readOnlyTitles onToggle={(id,checked)=>setSelected(ids=>checked?[...ids,id]:ids.filter(item=>item!==id))}/>
     }
     <a href="/tasks" className="text-sm text-forest underline">管理我的待辦</a>
-    {taskError ? <p role="alert" className="rounded-lg border border-coral bg-cream p-4 text-ink">{taskError}</p> : null}
+    {error ? <p role="alert" className="rounded-lg border border-coral bg-cream p-4 text-ink">{error}</p> : null}
     <div className="flex flex-wrap gap-3">
-      <button type="button" disabled={!created.bookingId || !selected.length || busy || taskSync.loading || !!taskSync.error} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50" onClick={async () => {
-        if (!created.bookingId || !selected.length || lock.current) return;
-        lock.current=true; setBusy(true); setTaskError('');
+      <button type="button" disabled={!selected.length || busy || taskSync.loading || !!taskSync.error} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50" onClick={async () => {
+        if (!selected.length || lock.current) return;
+        lock.current=true; setBusy(true); setError('');
         try {
-          const {error:updateError} = await browserAuth().rpc('update_booking_tasks', {p_booking_id:created.bookingId,p_task_ids:selected});
-          if (updateError) throw updateError;
-          router.push(`/my-sessions#${created.bookingId}`); router.refresh();
-        } catch (e) {
-          const message = (e as {message?:string}).message ?? '';
-          setTaskError(message === 'SESSION_STARTED' ? '場次已開始，無法再調整待辦。' : '待辦尚未加入，但房間已建立。請稍後再試。');
+          const db=browserAuth();
+          const {data:booking,error:lookupError}=await db.from('bookings').select('id').eq('session_id',created).single();
+          if (lookupError || !booking) throw lookupError;
+          const {error:saveError}=await db.rpc('update_booking_tasks',{p_booking_id:booking.id,p_task_ids:selected});
+          if (saveError) throw saveError;
+          window.dispatchEvent(new Event('zashipao-bookings-updated'));
+          router.push(`/my-sessions#${booking.id}`); router.refresh();
+        } catch {
+          setError('房間已建立，但待辦尚未確認儲存。請重試或稍後從已預約場次補選。');
         } finally { lock.current=false; setBusy(false); }
       }}>{busy ? '儲存中…' : `加入待辦（${selected.length} 件）`}</button>
-      <button type="button" disabled={busy} className="min-h-11 px-4 py-3 font-semibold text-muted disabled:opacity-50" onClick={() => { router.push(created.bookingId ? `/my-sessions#${created.bookingId}` : '/my-sessions'); router.refresh(); }}>稍後再選</button>
+      <button type="button" disabled={busy} className="min-h-11 rounded-lg border border-border px-5 font-semibold text-muted disabled:opacity-50" onClick={() => { router.push('/my-sessions'); router.refresh(); }}>稍後再選</button>
     </div>
   </section>;
   return <>
@@ -107,20 +109,12 @@ export function CreateGuidedRoom() {
       if (conflicts.length) { setError('請先調整時間，避開已預約場次。'); return; }
       lock.current=true; setBusy(true); setError('');
       try {
-        const db = browserAuth();
-        const {data:sessionId,error:rpcError} = await db.rpc('create_guided_session', {p_kind:kind,p_starts_at:date.toISOString(),p_title:title,p_task_ids:[]});
+        const {data:sessionId,error:rpcError} = await browserAuth().rpc('create_guided_session', {p_kind:kind,p_starts_at:date.toISOString(),p_title:title,p_task_ids:[]});
         if (rpcError) throw rpcError;
-        const createdSessionId = String(sessionId);
-        const confirmed = {sessionId:createdSessionId};
-        setCreated(confirmed);
-        const {data:booking,error:bookingError} = await db.from('bookings').select('id').eq('session_id',createdSessionId).single();
-        if (bookingError || !booking) {
-          setTaskError('房間已建立，但暫時無法開啟待辦安排。請到「已預約場次」稍後再選。');
-        } else {
-          setCreated({...confirmed,bookingId:booking.id});
-        }
+        setCreated(sessionId as string); setSelected([]);
+        window.dispatchEvent(new Event('zashipao-bookings-updated'));
       } catch (e) {
-        const messages:Record<string,string>={HOSTING_LOCKED:'尚未取得開房資格。',BOOKING_TIME_CONFLICT:'這 55 分鐘內與你已預約的場次重疊，請調整開始時間，或先取消原本的預約。',INVALID_START:'請選擇未來 12 週內的時間。'};
+        const messages:Record<string,string>={HOSTING_LOCKED:'尚未取得開房資格。',BOOKING_TIME_CONFLICT:'這 55 分鐘內與你已預約的場次重疊，請調整開始時間，或先取消原本的預約。',INVALID_START:'請選擇未來 12 週內的時間。',INVALID_TASKS:'所選待辦已變更，請重新整理。',TASKS_REQUIRED:'開房流程尚未完成更新，請聯絡管理者。房間未建立。'};
         setError(messages[(e as {message?:string}).message ?? ''] ?? '建立結果未確認。請先到已預約場次查看，再決定是否重試。');
       } finally { lock.current=false; setBusy(false); }
     }}>

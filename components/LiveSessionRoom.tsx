@@ -1,6 +1,6 @@
 'use client';
 import { RoomGuidance } from './RoomGuidance';
-import { roomPhase, roomPhaseLabels, type RoomKind } from '@/lib/roomGuidance';
+import { roomPhase, roomTiming, roomPhaseLabels, type RoomKind } from '@/lib/roomGuidance';
 import { TaskCompletionNotice } from './TaskCompletionNotice';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -67,7 +67,10 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
     window.addEventListener('zashipao-cloud-tasks-updated', refresh);
     return () => { active = false; ++generation.current; clearInterval(poll); clearInterval(clock); subscription.unsubscribe(); window.removeEventListener('focus', refresh); window.removeEventListener('zashipao-cloud-tasks-updated', refresh); };
   }, [sessionId, retry]);
-  const phase = room ? roomPhase(room.starts_at, Date.parse(room.ends_at) - remaining * 1000) : 'opening';
+  const phase = room ? roomPhase(room.starts_at, Date.parse(room.ends_at) - remaining * 1000, room.ends_at) : 'opening';
+  const timing = room ? roomTiming(room.starts_at, room.ends_at) : null;
+  const phaseEnd = timing ? phase === 'opening' ? timing.openingEnd : phase === 'focus' ? timing.sharingStart : timing.end : 0;
+  const phaseRemaining = timing ? Math.max(0, Math.min(remaining, Math.ceil((phaseEnd - timing.end) / 1000 + remaining))) : remaining;
   const guidedEnded = room?.guidance_version === 1 && remaining === 0;
   useEffect(() => { if (room && remaining === 0) router.replace('/sessions'); }, [room, remaining, router, sessionId]);
   return <main className="room-page min-h-screen bg-cream px-3 py-5 sm:px-[4%] sm:py-8"><div className="room-page-inner mx-auto max-w-[1400px]">
@@ -79,15 +82,18 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
         hostName={room.host_name}
         roomKind={room.guidance_version === 1 ? room.room_kind ?? 'quiet' : undefined}
         title={displaySessionTitle(room.title)}
-        phaseLabel={room.guidance_version === 1 ? roomPhaseLabels[phase] : undefined}
-        guidance={room.guidance_version === 1 ? <RoomGuidance kind={room.room_kind ?? 'quiet'} phase={phase} hostName={room.host_name} hostFallback={!!room.host_fallback_reason} /> : undefined}
+        phase={phase}
+        phaseLabel={roomPhaseLabels[phase]}
+        phaseMinutes={timing?.minutes}
+        quickTest={timing?.quickTest}
+        guidance={<RoomGuidance quickTest={timing?.quickTest} kind={room.room_kind ?? 'quiet'} phase={phase} hostName={room.host_name} hostFallback={!!room.host_fallback_reason} />}
         schedule={formatSessionRange(room.starts_at, room.ends_at, timeZone)}
-        timer={`${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2,'0')}`}
-        video={<><SessionVideo key={sessionId} sessionId={sessionId} hostId={room.host_id} phase={room.guidance_version === 1 ? phase : undefined} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
+        timer={`${Math.floor(phaseRemaining / 60)}:${String(phaseRemaining % 60).padStart(2,'0')}`}
+        video={<><SessionVideo key={sessionId} sessionId={sessionId} hostId={room.host_id} phase={phase} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
       >
         <TaskCompletionNotice />
         <RoomTaskProgress completed={room.tasks.filter(task => task.completed).length} total={room.tasks.length} />
-        <p className="mb-4 text-xs leading-6 text-muted">各自專心，一件件慢慢完成。勾選後會同步到你的待辦清單。</p>
+
         <div className="grid gap-3">{room.tasks.map(task => <label key={task.id} className="flex items-start gap-3 rounded-lg border border-border bg-paper p-3">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-forest" checked={task.completed} disabled={busy !== null || remaining === 0} onChange={async event => {
             if (lock.current || remaining === 0) return;
@@ -103,7 +109,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
           }}/><span className={task.completed ? 'min-w-0 break-words text-sm leading-6 text-muted line-through' : 'min-w-0 break-words text-sm leading-6'}>{task.title}</span>{busy === task.id ? <span role="status" className="text-xs text-muted">儲存中…</span> : null}
         </label>)}</div>
         {!room.tasks.length ? <p>本場沒有待辦。</p> : null}
-        <p className="mt-5 text-xs leading-6 text-muted">進度會隨勾選儲存。離開後，只要場次尚未結束，都可以再加入；場次結束後可查看成果。</p>
+        <p className="mt-5 text-xs leading-6 text-muted">勾選後自動儲存</p>
       </RoomWorkspace> : !loading ? <Link href={`/sessions/waiting/${sessionId}`} className="text-forest underline">返回等候區</Link> : null}
     </section>
   </div></main>;
