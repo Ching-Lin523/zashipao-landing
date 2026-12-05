@@ -52,6 +52,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [sectionExpanded, setSectionExpanded] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -145,23 +146,42 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
 
   if (ready && goals.length === 0) return null;
 
+  const visibleGoals = goals.filter(goal => {
+    if (viewDate < goal.starts_on) return true;
+    return tasks.some(task => {
+      if ((task.recurringGoalId ?? task.weeklyGoalId) !== goal.id) return false;
+      const start = task.periodStart ?? task.occurrenceWeek;
+      const end = task.periodEnd ?? task.occurrenceWeek;
+      return !!start && !!end && start <= viewDate && viewDate <= end;
+    });
+  });
+
   return <section aria-label="重複代辦" className="mb-7">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-xl font-black text-ink">重複代辦</h2>
-        <span className="text-xs font-semibold text-light">{goals.length} 項</span>
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+      <h2>
+        <button type="button" aria-expanded={sectionExpanded} aria-controls="recurring-task-list" onClick={() => setSectionExpanded(current => !current)} className="inline-flex min-h-10 items-center gap-2 rounded-md text-xl font-black text-ink focus-visible:outline-terracotta">
+          <svg className={`size-4 shrink-0 text-muted transition-transform ${sectionExpanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <span>重複代辦</span>
+          <span className="text-xs font-semibold text-light">{visibleGoals.length} 項</span>
+        </button>
+      </h2>
+      {sectionExpanded ? <div className="flex flex-wrap items-center justify-end gap-2">
         <label className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-light transition-colors focus-within:border-forest">
           <span className="whitespace-nowrap">查看日期</span>
           <input type="date" value={viewDate} onChange={event => setViewDate(event.target.value)} className="w-[8.75rem] bg-transparent text-sm font-semibold text-ink outline-none" />
         </label>
         {viewDate !== localDate() ? <button type="button" onClick={() => setViewDate(localDate())} className="min-h-10 rounded-lg px-2 text-xs font-bold text-forest hover:bg-forest-lt">回到今天</button> : null}
-      </div>
+      </div> : null}
     </div>
     {error ? <p role="alert" className="mt-3 text-sm text-terracotta">{error} <button type="button" className="underline" onClick={() => setRevision(value => value + 1)}>重新載入</button></p> : null}
     {!ready && !error ? <p role="status" className="mt-3 text-sm text-muted">正在準備重複待辦…</p> : null}
-    <div className="mt-3 space-y-2">{goals.map(goal => {
+    {sectionExpanded ? <div id="recurring-task-list">
+    <div className="mt-3 grid grid-cols-[minmax(0,1fr)_145px_80px] items-center gap-3 rounded-lg border border-border bg-cream-d px-3 py-2 text-xs font-bold text-muted max-[520px]:hidden">
+      <div className="pl-8">項目</div>
+      <div className="text-center">本期進度</div>
+      <div className="text-right">操作</div>
+    </div>
+    <div className="mt-2 space-y-2">{visibleGoals.map(goal => {
       const upcoming = viewDate < goal.starts_on;
       const stopped = !!goal.stopped_at;
       const actionButtons = <div className="flex shrink-0 items-center gap-1">
@@ -174,13 +194,13 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       </div>;
 
       if (upcoming) return <article key={goal.id} className="rounded-lg border border-border bg-white p-2">
-        <div className="flex items-center gap-2">
+        <div className="grid min-h-[58px] grid-cols-[minmax(0,1fr)_145px_80px] items-center gap-3 max-[520px]:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 px-2 py-1">
             <p className="truncate text-[.95rem] font-bold leading-relaxed text-ink">{goal.title}</p>
             <p className="text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</p>
-            <p className="ml-auto text-xs font-semibold text-forest">{shortDate(goal.starts_on)} 開始</p>
           </div>
-          {actionButtons}
+          <p className="text-center text-sm font-semibold text-muted max-[520px]:col-start-1 max-[520px]:px-2 max-[520px]:text-left">{shortDate(goal.starts_on)} 開始</p>
+          <div className="justify-self-end max-[520px]:col-start-2 max-[520px]:row-span-2 max-[520px]:row-start-1">{actionButtons}</div>
         </div>
       </article>;
 
@@ -200,7 +220,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
       const expanded = expandedIds.has(goal.id);
 
       return <article key={goal.id} className="rounded-lg border border-border bg-white p-2">
-        <div className="flex items-center gap-2">
+        <div className="grid min-h-11 grid-cols-[minmax(0,1fr)_145px_80px] items-center gap-3 max-[520px]:grid-cols-[minmax(0,1fr)_auto]">
           <button type="button" aria-expanded={expanded} aria-label={`${expanded ? '收起' : '展開'}${goal.title}的每次待辦，共 ${target} 項`} onClick={() => setExpandedIds(current => {
             const next = new Set(current);
             if (next.has(goal.id)) next.delete(goal.id); else next.add(goal.id);
@@ -212,14 +232,14 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
               <span className="text-xs leading-relaxed text-light">{cadenceLabel(goal)}完成 {goal.target_count} 次{stopped ? ' · 已停止' : !goal.active ? ' · 已暫停' : ''}</span>
             </span>
           </button>
-          {actionButtons}
+          <p className="text-center text-xs font-bold text-forest max-[520px]:col-start-1 max-[520px]:px-2 max-[520px]:text-left">{completed}／{target} 次</p>
+          <div className="justify-self-end max-[520px]:col-start-2 max-[520px]:row-span-2 max-[520px]:row-start-1">{actionButtons}</div>
         </div>
-        <div className="grid grid-cols-[auto_minmax(4rem,1fr)_auto] items-center gap-3 px-2 pb-1">
-          <p className="text-xs font-semibold text-muted">{dateRange(first?.periodStart ?? first?.occurrenceWeek, first?.periodEnd ?? first?.occurrenceWeek)}</p>
+        <div className="grid grid-cols-[auto_minmax(4rem,1fr)] items-center gap-3 px-2 pb-1">
+          <p className="text-sm font-semibold text-muted">{dateRange(first?.periodStart ?? first?.occurrenceWeek, first?.periodEnd ?? first?.occurrenceWeek)}</p>
           <div className="h-1 overflow-hidden bg-border" role="progressbar" aria-label={`${goal.title}完成進度`} aria-valuemin={0} aria-valuemax={target} aria-valuenow={completed}>
             <div className="h-full bg-forest" style={{ width: `${progress}%` }} />
           </div>
-          <p className="text-xs font-bold text-forest">{completed}／{target} 次</p>
         </div>
         {expanded ? <div className="mt-2 border-y border-border">{occurrences.map(task => <div key={task.id} className={`border-t border-border px-2 py-3 first:border-t-0 ${task.completed ? 'bg-forest-lt/45' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -237,6 +257,7 @@ export function WeeklyTasks({ refreshKey = 0 }: { refreshKey?: number }) {
         </div>)}</div> : null}
       </article>;
     })}</div>
+    </div> : null}
     {editingGoal ? <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setEditingGoal(null); }}>
       <form onSubmit={saveGoalTitle} role="dialog" aria-modal="true" aria-labelledby="rename-recurring-title" className="w-full max-w-md rounded-lg border border-border bg-paper p-5 shadow-lift">
         <h2 id="rename-recurring-title" className="text-lg font-black text-ink">重新命名重複待辦</h2>
