@@ -49,7 +49,7 @@ export function AddToCalendar({ session }: { session: CalendarSession }) {
       ref={triggerButton}
       type="button"
       aria-haspopup="dialog"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-paper px-4 py-2 text-sm font-bold text-muted transition-colors hover:bg-cream hover:text-ink"
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-paper px-4 py-2 text-sm font-bold text-ink transition-colors hover:bg-cream focus-visible:outline-forest"
       onClick={() => setOpen(true)}
     >
       <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 15v4M10 17h4"/></svg>

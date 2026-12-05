@@ -135,7 +135,7 @@ export function CreateGuidedRoom() {
     </div>
   </section>;
   return <>
-    <p className="mb-5 leading-7 text-muted">參加五場、每場累計至少 40 分鐘，就能開房邀請大家一起開始。</p>
+    <p className="mb-5 leading-7 text-muted">參加五場、每場累計至少 40 分鐘，就能開房邀請大家一起開始。每人最多 3 場尚未結束的自建房。</p>
     {error && !status?.eligible ? <div className="mb-4"><p role="alert" className="text-ink">{error}</p><button type="button" className="mt-3 min-h-11 rounded-lg border border-border px-4 text-forest" onClick={() => setRetry(value => value + 1)}>重新確認資格</button></div> : null}
     {!status ? (!error ? <p role="status">正在確認資格…</p> : null) : !status.eligible ? <p className="rounded-lg border border-border p-5">目前已累積 {Math.min(5,status.qualifying_sessions)} / 5 場。{status.qualifying_sessions >= 5 ? '開房資格尚待系統開放。' : '繼續參與，你也能成為發起人。'}{Boolean(status.pending_sessions) && <span className="mt-2 block">另有出席紀錄待對帳；目前進度只計入已確認的場次。</span>}</p> : <form className="grid gap-5" onSubmit={async event => {
       event.preventDefault(); if (lock.current) return;
@@ -150,7 +150,7 @@ export function CreateGuidedRoom() {
         setCreated(sessionId as string); setSelected([]);
         window.dispatchEvent(new Event('zashipao-bookings-updated'));
       } catch (e) {
-        const messages:Record<string,string>={HOSTING_LOCKED:'尚未取得開房資格。',BOOKING_TIME_CONFLICT:'這 55 分鐘內與你已預約的場次重疊，請調整開始時間，或先取消原本的預約。',INVALID_START:'請選擇未來 12 週內的時間。',INVALID_TASKS:'所選待辦已變更，請重新整理。',TASKS_REQUIRED:'開房流程尚未完成更新，請聯絡管理者。房間未建立。'};
+        const messages:Record<string,string>={HOSTING_LIMIT:'每人最多 3 場尚未結束的自建房，請等場次結束或先取消空房。',HOSTING_LOCKED:'尚未取得開房資格。',BOOKING_TIME_CONFLICT:'這 55 分鐘內與你已預約的場次重疊，請調整開始時間，或先取消原本的預約。',INVALID_START:'請選擇未來 12 週內的時間。',INVALID_TASKS:'所選待辦已變更，請重新整理。',TASKS_REQUIRED:'開房流程尚未完成更新，請聯絡管理者。房間未建立。'};
         setError(messages[(e as {message?:string}).message ?? ''] ?? '建立結果未確認。請先到已預約場次查看，再決定是否重試。');
       } finally { lock.current=false; setBusy(false); }
     }}>

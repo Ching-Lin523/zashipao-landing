@@ -19,7 +19,7 @@ export function BookingTaskPicker({ bookingId, taskIds, disabled, onSaved }: {
   const addLock = useRef(false);
   const available = tasks.filter(task => !task.completed && !task.archived);
   const selected = available.filter(task => draft?.includes(task.id)).map(task => task.id);
-  if (draft === null) return <button type="button" disabled={disabled || sync.loading || !!sync.error} className="mb-4 rounded-full border border-border px-4 py-2 text-sm font-bold text-muted disabled:opacity-40" onClick={() => {
+  if (draft === null) return <button type="button" disabled={disabled || sync.loading || !!sync.error} className="mb-4 min-h-11 rounded-lg border border-forest bg-forest px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-forest/90 focus-visible:outline-forest disabled:opacity-40" onClick={() => {
     setDraft(taskIds.filter(id => available.some(task => task.id === id))); setError(''); setShowNew(false); setTitle(''); setNotice('');
   }}>安排本場待辦</button>;
   return <section aria-label="安排本場待辦" className="my-4 rounded-xl border border-border p-4">

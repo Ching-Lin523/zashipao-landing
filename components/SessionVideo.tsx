@@ -1,4 +1,5 @@
 'use client';
+import { leaveCreatedSession } from '@/lib/leaveCreatedSession';
 import { RoomSharingDialog } from './RoomSharingDialog';
 import type { RoomPhase } from '@/lib/roomGuidance';
 import { useRouter } from 'next/navigation';
@@ -111,8 +112,9 @@ export function SessionVideo({ sessionId, saving = false, hostId, phase }: { ses
     </div>}
 
     <RoomSharingDialog phase={phase} sessionId={sessionId} onStay={async () => { await room.localParticipant.setMicrophoneEnabled(false); }} onLeave={async () => {
+      if (!await leaveCreatedSession(sessionId)) return;
       active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.replace('/sessions');
     }} />
-    <RoomControls><LeaveRoomButton disabled={saving || pending} onLeave={async () => { active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.push('/sessions'); }} /></RoomControls>
+    <RoomControls><LeaveRoomButton disabled={saving || pending} onLeave={async () => { if (!await leaveCreatedSession(sessionId)) return; active.current = false; request.current?.abort(); await room.disconnect(true); setCredentials(null); router.push('/sessions'); }} /></RoomControls>
   </section>;
 }
