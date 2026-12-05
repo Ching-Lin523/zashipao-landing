@@ -89,6 +89,7 @@ export function TaskBoard() {
   const [weeklyRefresh, setWeeklyRefresh] = useState(0);
   const [deadline, setDeadline] = useState(defaultDate(7));
   const [showDetails, setShowDetails] = useState(false);
+  const [showOneTime, setShowOneTime] = useState(true);
   const [showArchive, setShowArchive] = useState(false);
   const [note, setNote] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -411,12 +412,17 @@ export function TaskBoard() {
         <WeeklyTasks refreshKey={weeklyRefresh} />
 
         <section aria-label="一次性代辦" className="mt-6">
-          <div className="mb-3">
-            <h2 className="text-xl font-black text-ink">一次性代辦</h2>
-          </div>
+          <h2 className="mb-3">
+            <button type="button" aria-expanded={showOneTime} aria-controls="one-time-task-list" onClick={() => setShowOneTime(current => !current)} className="inline-flex min-h-10 items-center gap-2 rounded-md text-xl font-black text-ink focus-visible:outline-terracotta">
+              <svg className={`size-4 shrink-0 text-muted transition-transform ${showOneTime ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              <span>一次性代辦</span>
+              <span className="text-xs font-semibold text-light">{activeTasks.length} 項</span>
+            </button>
+          </h2>
           <p role="status" className="sr-only">{sortNotice}</p>
 
-          <div className="grid grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 rounded-lg border border-border bg-cream-d px-3 py-2 text-xs font-bold text-muted max-[900px]:hidden">
+          {showOneTime ? <div id="one-time-task-list">
+          <div className="grid grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 rounded-lg border border-border bg-cream-d px-3 py-2 text-xs font-bold text-muted max-[520px]:hidden">
             <div />
             <div />
             <div>項目</div>
@@ -450,7 +456,7 @@ export function TaskBoard() {
                   key={task.id}
                 >
                   {isEditing ? (
-                    <form className="grid grid-cols-[minmax(0,1fr)_150px_auto] gap-3 max-[900px]:grid-cols-1" onSubmit={saveEdit}>
+                    <form className="grid grid-cols-[minmax(0,1fr)_150px_auto] gap-3 max-[520px]:grid-cols-1" onSubmit={saveEdit}>
                       <input
                         className="min-h-11 rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm outline-none focus:border-terracotta"
                         value={editTitle}
@@ -472,17 +478,17 @@ export function TaskBoard() {
                         </button>
                       </div>
                       <input
-                        className="col-span-2 min-h-11 rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm outline-none focus:border-terracotta max-[900px]:col-span-1"
+                        className="col-span-2 min-h-11 rounded-xl border-[1.5px] border-border bg-cream px-3 text-sm outline-none focus:border-terracotta max-[520px]:col-span-1"
                         value={editNote}
                         onChange={(event) => setEditNote(event.target.value)}
                         placeholder="備注"
                       />
                     </form>
                   ) : (
-                    <div className="grid min-h-[58px] grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 max-[900px]:grid-cols-[32px_minmax(0,1fr)_auto] max-[900px]:gap-2">
+                    <div className="grid min-h-[58px] grid-cols-[24px_32px_minmax(0,1fr)_140px_196px] items-center gap-3 max-[520px]:grid-cols-[32px_minmax(0,1fr)_auto] max-[520px]:gap-2">
                       {!task.completed ? (
                         <button type="button" draggable aria-label={`拖曳排序：${task.title}，可用鍵盤上下鍵調整`} title="拖曳調整順序"
-                          className="flex h-10 w-6 cursor-grab items-center justify-center rounded text-xl text-light hover:text-muted focus-visible:outline-terracotta active:cursor-grabbing max-[900px]:hidden"
+                          className="flex h-10 w-6 cursor-grab items-center justify-center rounded text-xl text-light hover:text-muted focus-visible:outline-terracotta active:cursor-grabbing max-[520px]:hidden"
                           onDragStart={event => { setDraggedId(task.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(task.id)); }}
                           onDragEnd={() => { setDraggedId(null); setDropId(null); }}
                           onKeyDown={event => {
@@ -492,7 +498,7 @@ export function TaskBoard() {
                             const target = orderedUnfinished[index + (event.key === "ArrowUp" ? -1 : 1)];
                             if (target) moveTask(task.id, target.id);
                           }}>⠿</button>
-                      ) : <div className="max-[900px]:hidden" />}
+                      ) : <div className="max-[520px]:hidden" />}
                       <button
                         type="button"
                         aria-pressed={!!task.completed}
@@ -531,16 +537,16 @@ export function TaskBoard() {
                         <TaskSessionBadge taskId={task.id} />
                         </div>
                       </div>
-                      <div className="justify-self-end text-right text-sm font-semibold text-muted max-[900px]:col-start-2 max-[900px]:row-start-2 max-[900px]:justify-self-start max-[900px]:text-left">
+                      <div className="justify-self-end text-right text-sm font-semibold text-muted max-[520px]:col-start-2 max-[520px]:row-start-2 max-[520px]:justify-self-start max-[520px]:text-left">
                         {!task.completed ? task.deadline ? (
                           <>
-                            <span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[900px]:block">日期</span>
+                            <span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[520px]:block">日期</span>
                             <time dateTime={task.deadline}>{task.deadline.replaceAll("-", "/")}</time>
                             <div className={`mt-1 text-xs ${status.label === "已過期" ? "font-bold text-[#E24B4A]" : "font-normal text-light"}`}>{formatDeadline(task.deadline)}</div>
                           </>
-                        ) : <><span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[900px]:block">日期</span>未設定期限</> : null}
+                        ) : <><span className="mb-0.5 hidden text-[.68rem] font-bold text-light max-[520px]:block">日期</span>未設定期限</> : null}
                       </div>
-                      <div className="flex items-center justify-end gap-1 max-[900px]:col-start-3 max-[900px]:row-span-2 max-[900px]:row-start-1 max-[900px]:self-center">
+                      <div className="flex items-center justify-end gap-1 max-[520px]:col-start-3 max-[520px]:row-span-2 max-[520px]:row-start-1 max-[520px]:self-center">
                         {task.completed ? (
                           <>
                           <button type="button" className="px-2 text-xs text-muted underline" onClick={() => toggleComplete(task.id)}>取消完成</button>
@@ -580,22 +586,26 @@ export function TaskBoard() {
               );
             })}
           </div>
+          </div> : null}
         </section>
 
-        <section className="mt-4 rounded-2xl border-[1.5px] border-border bg-white">
+        <section aria-label="封存" className="mt-7">
           <button
-            className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-bold text-muted"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md text-xl font-black text-ink focus-visible:outline-terracotta"
             type="button"
+            aria-expanded={showArchive}
+            aria-controls="archived-task-list"
             onClick={() => setShowArchive((current) => !current)}
           >
-            <span>已完成 / 封存 ({archivedTasks.length})</span>
-            <span>{showArchive ? "收起" : "展開"}</span>
+            <svg className={`size-4 shrink-0 text-muted transition-transform ${showArchive ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <span>封存</span>
+            <span className="text-xs font-semibold text-light">{archivedTasks.length} 項</span>
           </button>
           {showArchive ? (
-            <div className="divide-y divide-border border-t border-border">
+            <div id="archived-task-list" className="mt-3 space-y-2">
               {archivedTasks.length ? (
                 archivedTasks.map((task) => (
-                  <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm text-light" key={task.id}>
+                  <div className="flex min-h-[58px] items-center justify-between gap-3 rounded-lg border border-border bg-forest-lt/45 px-4 py-3 text-sm text-light" key={task.id}>
                     <div className="min-w-0">
                       <div className="truncate font-semibold line-through" title={task.title}>{task.title}</div>
                       <div className="text-xs">完成後已封存</div>
@@ -620,7 +630,7 @@ export function TaskBoard() {
                   </div>
                 ))
               ) : (
-                <div className="px-4 py-4 text-sm text-light">還沒有封存的待辦事項。</div>
+                <div className="rounded-lg border border-border bg-cream p-4 text-sm text-light">還沒有封存的待辦事項。</div>
               )}
             </div>
           ) : null}

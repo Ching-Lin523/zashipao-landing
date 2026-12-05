@@ -74,10 +74,12 @@ export function CreateGuidedRoom() {
   const field = 'min-h-11 w-full rounded-lg border border-border bg-cream px-3 py-2';
   if (created) return <section className="grid gap-5" aria-labelledby="created-room-title">
     <div role="status" className="rounded-lg border border-forest bg-forest-lt p-5">
-      <p className="text-sm font-bold text-forest">步驟 1 已完成</p>
-      <h2 id="created-room-title" className="mt-1 text-2xl font-bold">房間已建立並替你預約</h2>
-      <p className="mt-2 text-sm text-muted">關閉這個頁面也不會取消房間。</p>
-      <a href={`/sessions/waiting/${created}`} className="mt-2 inline-block text-forest underline">查看場次連結</a>
+      <h2 id="created-room-title" className="text-2xl font-bold">房間已建立</h2>
+      <p className="mt-2 text-sm text-muted">你已預約這個場次。</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <a href={`/sessions/waiting/${created}`} className="inline-flex min-h-11 items-center rounded-lg bg-forest px-4 py-2 text-sm font-bold text-white">查看場次</a>
+        <a href="/my-sessions" className="inline-flex min-h-11 items-center rounded-lg border border-forest px-4 py-2 text-sm font-bold text-forest">我的場次</a>
+      </div>
     </div>
     <div>
       <p className="text-sm font-bold text-forest">步驟 2（選填）</p>
@@ -171,7 +173,7 @@ export function CreateGuidedRoom() {
           <p className="text-sm text-muted">此欄位使用裝置時區：{zone}。{end ? `結束時間：${end}。` : ''}共 55 分鐘，最多 5 人，包含你。</p>
         </fieldset>
         {conflicts.length > 0 && <div role="alert" className="rounded-lg border border-coral bg-cream p-4"><p className="font-bold">這個時段與已預約場次重疊</p>{conflicts.map(booking => <p key={booking.id} className="mt-2 text-sm"><a className="text-forest underline" href={`/my-sessions#${booking.id}`}>{booking.sessions!.title} · {formatSessionRange(booking.sessions!.starts_at,booking.sessions!.ends_at,zone || 'UTC')}</a></p>)}<p className="mt-2 text-sm">請調整開始時間，或先取消原本的預約。</p></div>}
-        <p className="text-sm text-muted">3 分鐘分享目標、47 分鐘專注、5 分鐘自由交流。下一步可選擇你的個人待辦；建立後公開的是場次資訊，不是你的待辦內容。</p>
+        <p className="text-sm text-muted">3 分鐘分享目標、47 分鐘專注、5 分鐘自由交流。下一步可選擇你的個人待辦。</p>
         {error ? <div role="alert" className="rounded-lg border border-coral bg-cream p-4 text-ink"><p>{error}</p>{error.includes('重疊') || error.includes('未確認') ? <a href="/my-sessions" className="mt-2 inline-block font-semibold text-forest underline">查看已預約場次 →</a> : null}</div> : null}
         <button disabled={!start || conflicts.length > 0} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50">{busy?'建立中…':'建立房間'}</button>
       </fieldset>

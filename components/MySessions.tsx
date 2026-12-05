@@ -96,9 +96,11 @@ export function MySessions() {
         {opened === booking.id ? <div className="mt-6 border-t border-border pt-6"><SessionResult sessionId={booking.session_id} showSessionHeading={false} /></div> : null}
       </article>;
       const started = !session || (now !== null && Date.parse(session.starts_at) <= now);
+      const createdByUser = session?.creator_id === sync.userId;
       return <article id={booking.id} key={booking.id} className="scroll-mt-8 rounded-lg border border-border bg-paper p-6">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-bold">{session ? displaySessionTitle(session.title) : '場次已停止公開'}</h2>
+          {createdByUser ? <span className="rounded bg-terracotta-lt px-2 py-1 text-xs font-bold text-terracotta">你開的</span> : null}
           <span className="inline-flex items-center gap-1 rounded bg-forest-lt px-2 py-1 text-xs font-bold text-forest"><svg aria-hidden="true" focusable="false" className="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>已預約</span>
           <span className="text-sm text-muted">{counts[booking.session_id] ? `${counts[booking.session_id].booked_count}／${counts[booking.session_id].capacity} 人已報名` : '報名人數暫時無法載入'}</span>
         </div>
