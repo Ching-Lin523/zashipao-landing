@@ -12,6 +12,7 @@ import { BookedTaskContent } from './BookedTaskContent';
 import { TaskSyncStatus } from './TaskSyncStatus';
 import { AddToCalendar } from './AddToCalendar';
 import { SessionResult } from './SessionResult';
+import { CancelBookingButton } from './CancelBookingButton';
 import { CreatorSessionActions } from './CreatorSessionActions';
 import { useTimeZone } from './TimeZoneProvider';
 
@@ -130,19 +131,7 @@ export function MySessions() {
           {session && now !== null && now >= Date.parse(session.starts_at) - 300000 && now < Date.parse(session.ends_at) ? <Link href={`/sessions/waiting/${booking.session_id}`} className="inline-flex rounded-lg bg-forest px-5 py-3 text-sm font-bold text-white">{started ? '進入房間' : '進入等候區'}</Link> : <p className="text-xs text-light">{session && now !== null && now >= Date.parse(session.ends_at) ? '這場活動已結束。' : '等候區於活動開始前五分鐘開放。'}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        {session?.creator_id === sync.userId ? (counts[booking.session_id] ? <CreatorSessionActions sessionId={booking.session_id} others={Math.max(0,counts[booking.session_id].booked_count-1)} hosted={session.room_kind==='hosted'} started={started} onSaved={load}/> : <p>載入人數後可管理場次。</p>) : <button disabled={!!busy || started} className="order-10 inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold text-[#B43E2A] transition-colors hover:bg-terracotta-lt focus-visible:outline-terracotta disabled:opacity-40" onClick={async () => {
-          if (!window.confirm('確定取消這場預約？待辦事項會保留。')) return;
-          setBusy(booking.id); setError('');
-          try {
-            const { error } = await browserAuth().rpc('cancel_booking', { p_booking_id: booking.id });
-            if (error) throw error;
-            await load();
-          } catch (e) { setError(bookingError((e as { message?: string })?.message ?? '')); }
-          finally { setBusy(null); }
-        }}>
-          <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 15l6 6M15 15l-6 6"/></svg>
-          {busy === booking.id ? '取消中…' : started ? '場次已開始／已結束' : '取消預約'}
-        </button>}
+        {session?.creator_id === sync.userId ? (counts[booking.session_id] ? <CreatorSessionActions sessionId={booking.session_id} others={Math.max(0,counts[booking.session_id].booked_count-1)} hosted={session.room_kind==='hosted'} started={started} onSaved={load}/> : <p>載入人數後可管理場次。</p>) : <CancelBookingButton bookingId={booking.id} disabled={!!busy} started={started} onSaved={load}/>}
         {session && !started ? <AddToCalendar session={{ id: booking.session_id, ...session }} /> : null}
         </div>
       </article>;
