@@ -14,7 +14,7 @@ import { AddToCalendar } from './AddToCalendar';
 import { SessionResult } from './SessionResult';
 import { useTimeZone } from './TimeZoneProvider';
 
-type Booking = { session_results: { finished_at?: string | null } | null; id: string; session_id: string; sessions: { title: string; starts_at: string; ends_at: string } | null; booking_tasks: { task_id: number }[] };
+type Booking = { session_results: { finished_at?: string | null } | null; id: string; session_id: string; sessions: { title: string; starts_at: string; ends_at: string; creator_id: string | null } | null; booking_tasks: { task_id: number }[] };
 export function MySessions() {
   const { timeZone } = useTimeZone();
   const [tasks, , sync] = useSharedTasks();
@@ -38,7 +38,7 @@ export function MySessions() {
     setLoading(true); setError('');
     if (!sync.userId) { setBookings([]); setOwner(null); setLoading(false); return; }
     try {
-      const { data, error } = await browserAuth().from('bookings').select('id,session_id,sessions(title,starts_at,ends_at),session_results(*),booking_tasks(task_id)').eq('user_id', sync.userId).order('created_at', { ascending: false });
+      const { data, error } = await browserAuth().from('bookings').select('id,session_id,sessions(title,starts_at,ends_at,creator_id),session_results(*),booking_tasks(task_id)').eq('user_id', sync.userId).order('created_at', { ascending: false });
       if (token !== request.current) return;
       if (error) throw error;
       const countResult = await browserAuth().rpc('my_session_counts');
@@ -95,9 +95,11 @@ export function MySessions() {
         {opened === booking.id ? <div className="mt-6 border-t border-border pt-6"><SessionResult sessionId={booking.session_id} showSessionHeading={false} /></div> : null}
       </article>;
       const started = !session || (now !== null && Date.parse(session.starts_at) <= now);
+      const createdByUser = session?.creator_id === sync.userId;
       return <article id={booking.id} key={booking.id} className="scroll-mt-8 rounded-lg border border-border bg-paper p-6">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-bold">{session ? displaySessionTitle(session.title) : '場次已停止公開'}</h2>
+          {createdByUser ? <span className="rounded bg-terracotta-lt px-2 py-1 text-xs font-bold text-terracotta">你開的</span> : null}
           <span className="rounded bg-forest-lt px-2 py-1 text-xs font-bold text-forest">已預約</span>
           <span className="text-sm text-muted">{counts[booking.session_id] ? `${counts[booking.session_id].booked_count}／${counts[booking.session_id].capacity} 人已報名` : '報名人數暫時無法載入'}</span>
         </div>
@@ -138,7 +140,7 @@ export function MySessions() {
           finally { setBusy(null); }
         }}>
           <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 15l6 6M15 15l-6 6"/></svg>
-          {busy === booking.id ? '取消中…' : started ? '場次已開始／已結束' : '取消預約'}
+          {busy === booking.id ? '取消中…' : started ? '場次已開始／已結束' : createdByUser ? '取消我的預約' : '取消預約'}
         </button>
         {session && !started ? <AddToCalendar session={{ id: booking.session_id, ...session }} /> : null}
         </div>

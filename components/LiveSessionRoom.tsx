@@ -108,7 +108,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
             finally { lock.current = false; setBusy(null); }
           }}/><span className={task.completed ? 'min-w-0 break-words text-sm leading-6 text-muted line-through' : 'min-w-0 break-words text-sm leading-6'}>{task.title}</span>{busy === task.id ? <span role="status" className="text-xs text-muted">儲存中…</span> : null}
         </label>)}</div>
-        {!room.tasks.length ? <p>本場沒有待辦。</p> : null}
+        {!room.tasks.length ? <p>先前未勾選代辦事項</p> : null}
         <p className="mt-5 text-xs leading-6 text-muted">勾選後自動儲存</p>
       </RoomWorkspace> : !loading ? <Link href={`/sessions/waiting/${sessionId}`} className="text-forest underline">返回等候區</Link> : null}
     </section>
