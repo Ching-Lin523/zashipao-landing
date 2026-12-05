@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
 import { TimeZoneProvider } from "@/components/TimeZoneProvider";
 import "./globals.css";
+import { SessionReminder } from "@/components/SessionReminder";
 
 const sans = Noto_Sans_TC({
   variable: "--font-sans",
@@ -30,7 +31,7 @@ export default function RootLayout({
   return (
     <html lang="zh-TW">
       <body className={`${sans.variable} ${serif.variable} bg-paper font-sans text-ink antialiased`}>
-        <TimeZoneProvider>{children}</TimeZoneProvider>
+        <TimeZoneProvider>{children}<SessionReminder /></TimeZoneProvider>
       </body>
     </html>
   );

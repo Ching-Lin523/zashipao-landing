@@ -12,8 +12,9 @@ type Reserved = { id: string; sessions: { title: string; starts_at: string; ends
 type Status = { eligible: boolean; qualifying_sessions: number; pending_sessions?: number };
 export function CreateGuidedRoom() {
   const router = useRouter();
+  const [retry, setRetry] = useState(0);
   const [status, setStatus] = useState<Status | null>(null);
-  const [allTasks,, taskSync] = useSharedTasks();
+  const [allTasks, setTasks, taskSync] = useSharedTasks();
   const tasks = allTasks.filter(task => !task.completed && !task.archived);
   const [bookings, setBookings] = useState<Reserved[]>([]);
   const [created, setCreated] = useState<string | null>(null);
@@ -25,28 +26,37 @@ export function CreateGuidedRoom() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const addLock = useRef(false);
+  const [newTask, setNewTask] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [taskNotice, setTaskNotice] = useState('');
   useEffect(() => {
     if (!taskSync.loading && !taskSync.error) setSelected(ids => ids.filter(id => allTasks.some(task => task.id === id && !task.completed && !task.archived)));
   }, [allTasks, taskSync.loading, taskSync.error]);
   useEffect(() => {
     let active = true;
     let generation = 0;
+    setError('');
+    const timeout = window.setTimeout(() => {
+      if (active) { ++generation; setError('確認開房資格花的時間較久，請重試。'); }
+    }, 12000);
     setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     async function load() {
       const token = ++generation;
       const db = browserAuth();
       const {data:{user}} = await db.auth.getUser();
       if (!active || token !== generation) return;
-      if (!user) { setError('請先登入，再查看開房資格。'); return; }
+      if (!user) { window.clearTimeout(timeout); setError('請先登入，再查看開房資格。'); return; }
       const [result, bookingResult] = await Promise.all([
         db.rpc('get_hosting_status'),
         db.from('bookings').select('id,sessions(title,starts_at,ends_at)').eq('user_id',user.id),
       ]);
       if (!active || token !== generation) return;
+      window.clearTimeout(timeout);
       if (result.error || bookingResult.error) { setError('暫時無法載入，請重新整理後再試。'); return; }
       setStatus(result.data as Status); setBookings((bookingResult.data ?? []) as unknown as Reserved[]);
     }
-    void load().catch(() => { if (active) setError('連線失敗，請重新整理。'); });
+    void load().catch(() => { window.clearTimeout(timeout); if (active) setError('連線失敗，請重試。'); });
     let userId: string | null | undefined;
     const {data:{subscription}} = browserAuth().auth.onAuthStateChange((event, session) => {
       const nextId = session?.user.id ?? null;
@@ -55,8 +65,8 @@ export function CreateGuidedRoom() {
       userId = nextId;
       if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') { ++generation; setStatus(null); setBookings([]); setSelected([]); setError('帳號狀態已變更，請重新整理後繼續。'); }
     });
-    return () => { active=false; subscription.unsubscribe(); };
-  }, []);
+    return () => { active=false; window.clearTimeout(timeout); subscription.unsubscribe(); };
+  }, [retry]);
   const end = start && Number.isFinite(new Date(start).getTime()) ? new Date(new Date(start).getTime() + 55 * 60000).toLocaleString('zh-TW', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '';
   const conflicts = bookings.filter(({sessions:s}) => s && Date.parse(s.starts_at) < new Date(start).getTime()+55*60000 && Date.parse(s.ends_at) > new Date(start).getTime());
   const field = 'min-h-11 w-full rounded-lg border border-border bg-cream px-3 py-2';
@@ -76,12 +86,35 @@ export function CreateGuidedRoom() {
       ? <p role="status">載入待辦中…</p>
       : taskSync.error
         ? <p role="alert">待辦暫時無法載入。房間已建立，你可以稍後再安排。</p>
-        : <BookingTaskSelectionList tasks={tasks} selectedIds={selected} disabled={busy} date={start.slice(0,10)} readOnlyTitles onToggle={(id,checked)=>setSelected(ids=>checked?[...ids,id]:ids.filter(item=>item!==id))}/>
+        : <BookingTaskSelectionList tasks={tasks} selectedIds={selected} disabled={busy || adding || taskSync.saving} date={start.slice(0,10)} readOnlyTitles onToggle={(id,checked)=>setSelected(ids=>checked?[...ids,id]:ids.filter(item=>item!==id))}/>
     }
-    <a href="/tasks" className="text-sm text-forest underline">管理我的待辦</a>
+    <form className="rounded-lg border border-border p-4" onSubmit={async event => {
+      event.preventDefault();
+      const name = newTask.trim();
+      if (!name || addLock.current || busy || taskSync.loading || taskSync.saving || taskSync.error || !taskSync.userId) return;
+      addLock.current = true; setAdding(true); setTaskNotice(''); setError('');
+      try {
+        const now = new Date();
+        const firstNoticed = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const id = Math.max(Date.now(), ...allTasks.map(task => task.id + 1));
+        const saved = await setTasks(current => [...current, { id, title: name, deadline: '', firstNoticed }]);
+        if (!saved) { setError('待辦尚未儲存成功，請稍後再試。房間已建立。'); return; }
+        setSelected(current => [...current, id]); setNewTask('');
+        setTaskNotice('已新增並勾選，按「加入待辦」後帶入本場。');
+      } catch { setError('新增待辦失敗，請重試。房間已建立。'); }
+      finally { addLock.current = false; setAdding(false); }
+    }}>
+      <label htmlFor="created-room-new-task" className="mb-2 block font-bold">新增一次性待辦</label>
+      <div className="flex flex-wrap gap-2">
+        <input id="created-room-new-task" required value={newTask} onChange={event => setNewTask(event.target.value)} disabled={busy || adding || taskSync.loading || taskSync.saving || !!taskSync.error || !taskSync.userId} placeholder="這場想做什麼？" className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-cream px-3 py-2 disabled:opacity-50" />
+        <button type="submit" disabled={!newTask.trim() || busy || adding || taskSync.loading || taskSync.saving || !!taskSync.error || !taskSync.userId} className="min-h-11 rounded-lg bg-forest px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{adding ? '新增中…' : '新增並勾選'}</button>
+      </div>
+      <p className="mt-2 text-xs text-muted">會儲存到你的待辦清單，只有你看得到。</p>
+      {taskNotice && <p role="status" className="mt-2 text-sm text-forest">{taskNotice}</p>}
+    </form>
     {error ? <p role="alert" className="rounded-lg border border-coral bg-cream p-4 text-ink">{error}</p> : null}
     <div className="flex flex-wrap gap-3">
-      <button type="button" disabled={!selected.length || busy || taskSync.loading || !!taskSync.error} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50" onClick={async () => {
+      <button type="button" disabled={!selected.length || busy || adding || taskSync.loading || taskSync.saving || !!taskSync.error} className="min-h-11 rounded-lg bg-coral px-5 py-3 font-bold text-ink disabled:opacity-50" onClick={async () => {
         if (!selected.length || lock.current) return;
         lock.current=true; setBusy(true); setError('');
         try {
@@ -96,12 +129,12 @@ export function CreateGuidedRoom() {
           setError('房間已建立，但待辦尚未確認儲存。請重試或稍後從已預約場次補選。');
         } finally { lock.current=false; setBusy(false); }
       }}>{busy ? '儲存中…' : `加入待辦（${selected.length} 件）`}</button>
-      <button type="button" disabled={busy} className="min-h-11 rounded-lg border border-border px-5 font-semibold text-muted disabled:opacity-50" onClick={() => { router.push('/my-sessions'); router.refresh(); }}>稍後再選</button>
+      <button type="button" disabled={busy || adding} className="min-h-11 rounded-lg border border-border px-5 font-semibold text-muted disabled:opacity-50" onClick={() => { router.push('/my-sessions'); router.refresh(); }}>稍後再選</button>
     </div>
   </section>;
   return <>
     <p className="mb-5 leading-7 text-muted">參加五場、每場累計至少 40 分鐘，就能開房邀請大家一起開始。</p>
-    {error && !status?.eligible ? <p role="alert" className="mb-4 text-ink">{error}</p> : null}
+    {error && !status?.eligible ? <div className="mb-4"><p role="alert" className="text-ink">{error}</p><button type="button" className="mt-3 min-h-11 rounded-lg border border-border px-4 text-forest" onClick={() => setRetry(value => value + 1)}>重新確認資格</button></div> : null}
     {!status ? (!error ? <p role="status">正在確認資格…</p> : null) : !status.eligible ? <p className="rounded-lg border border-border p-5">目前已累積 {Math.min(5,status.qualifying_sessions)} / 5 場。{status.qualifying_sessions >= 5 ? '開房資格尚待系統開放。' : '繼續參與，你也能成為發起人。'}{Boolean(status.pending_sessions) && <span className="mt-2 block">另有出席紀錄待對帳；目前進度只計入已確認的場次。</span>}</p> : <form className="grid gap-5" onSubmit={async event => {
       event.preventDefault(); if (lock.current) return;
       const date = new Date(start);
