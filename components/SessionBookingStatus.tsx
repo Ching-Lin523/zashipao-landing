@@ -68,18 +68,19 @@ export function SessionBookingAction({ sessionId, full, tasks, startsAt, endsAt 
   const inProgress = !!startsAt && !!endsAt && Date.parse(startsAt) <= now && Date.parse(endsAt) > now;
   if (loading) return <span role="status" className="text-sm text-muted">確認預約中…</span>;
   if (failed) return <Link href="/my-sessions" className="text-sm text-terracotta underline">無法確認預約，查看我的場次</Link>;
-  if (bookings[sessionId]) return <div className="flex items-center justify-self-end gap-3"><span className="text-sm font-bold text-forest">已預約</span><Link prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-forest px-5 py-2.5 text-sm font-bold text-forest no-underline transition-colors hover:bg-forest hover:text-white motion-reduce:transition-none" href={inProgress ? `/sessions/room/${sessionId}` : `/my-sessions#${bookings[sessionId]}`}>{inProgress ? '進入房間' : '查看預約'}</Link></div>;
+  if (bookings[sessionId]) return <div className="flex items-center justify-self-end gap-3"><span className="text-sm font-bold text-forest">已預約</span><Link prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-forest px-5 py-2.5 text-sm font-bold text-forest no-underline transition-colors hover:bg-forest hover:text-white motion-reduce:transition-none" href={inProgress ? `/sessions/waiting/${sessionId}` : `/my-sessions#${bookings[sessionId]}`}>{inProgress ? '進入房間' : '查看預約'}</Link></div>;
+  if (endsAt && Date.parse(endsAt) <= now) return <span className="text-sm text-muted">已結束</span>;
   if (full) return <button disabled className="min-h-11 justify-self-end rounded-lg border border-border px-5 py-2 text-muted">已額滿</button>;
-  return <div><button type="button" disabled={bookingBusy} className="inline-flex min-h-11 items-center rounded-lg bg-terracotta px-5 py-2.5 text-sm font-black text-ink disabled:opacity-40" onClick={async () => {
+  return <div className="w-full max-w-xs text-right"><button type="button" disabled={bookingBusy} className="inline-flex min-h-11 items-center rounded-lg bg-terracotta px-5 py-2.5 text-sm font-black text-ink disabled:opacity-40" onClick={async () => {
     if (bookingLock.current) return;
     bookingLock.current = true; setBookingBusy(true); setBookingFailure('');
     try {
       const { error } = await browserAuth().rpc('book_session', { p_session_id: sessionId, p_task_ids: [] });
       if (error) throw error;
-      router.push(`/sessions/book?session=${sessionId}&reserved=1${tasks ? `&tasks=${encodeURIComponent(tasks)}` : ''}`);
+      router.push(startsAt && Date.now() >= Date.parse(startsAt) ? `/sessions/waiting/${sessionId}` : `/sessions/book?session=${sessionId}&reserved=1${tasks ? `&tasks=${encodeURIComponent(tasks)}` : ''}`);
     } catch (error) {
       setBookingFailure(bookingError((error as { message?: string })?.message ?? ''));
       bookingLock.current = false; setBookingBusy(false);
     }
-  }}>{bookingBusy ? '預約中…' : '預約這場 →'}</button>{bookingFailure && <p role="alert" className="mt-2 text-sm text-terracotta">{bookingFailure}</p>}</div>;
+  }}>{bookingBusy ? '處理中…' : inProgress ? '立即加入 →' : '預約這場 →'}</button>{bookingFailure && <p role="alert" className="mt-2 break-words text-sm text-terracotta">{bookingFailure}</p>}</div>;
 }

@@ -89,7 +89,7 @@ function SessionListContent({ sessions: publicSessions, tasks, failed, roomKinds
                 <h2 className="mt-2 break-words text-2xl font-black">{session.title}</h2>
                 <p className="mt-2 text-muted">{formatSessionTime(session.starts_at, timeZone)}–{formatSessionTime(session.ends_at, timeZone)} {timeZoneAbbreviation(timeZone, session.starts_at)}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full flex-col items-end gap-3 sm:w-64 sm:shrink-0">
                 {preview ? <>
                   <span className="text-sm text-muted">{session.booked_count} / {session.capacity} 人 · 示意</span>
                   <button type="button" disabled={session.booked_count >= session.capacity} onClick={()=>setPreviewMessage(`你選擇了「${session.title}」。正式流程下一步會選擇自己的待辦，再確認預約；此處不會建立預約。`)} className="min-h-11 rounded-lg bg-coral px-5 py-2 font-bold text-ink disabled:bg-cream disabled:text-muted">{session.booked_count >= session.capacity ? '已額滿' : '預約這場 →'}</button>

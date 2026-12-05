@@ -21,7 +21,9 @@ export function CreateGuidedRoom() {
   const [selected, setSelected] = useState<number[]>([]);
   const [kind, setKind] = useState<RoomKind>('quiet');
   const [title, setTitle] = useState<string>(roomTopics[0].title);
-  const [start, setStart] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const start = startDate && startTime ? `${startDate}T${startTime}` : '';
   const [zone, setZone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -137,6 +139,7 @@ export function CreateGuidedRoom() {
     {error && !status?.eligible ? <div className="mb-4"><p role="alert" className="text-ink">{error}</p><button type="button" className="mt-3 min-h-11 rounded-lg border border-border px-4 text-forest" onClick={() => setRetry(value => value + 1)}>重新確認資格</button></div> : null}
     {!status ? (!error ? <p role="status">正在確認資格…</p> : null) : !status.eligible ? <p className="rounded-lg border border-border p-5">目前已累積 {Math.min(5,status.qualifying_sessions)} / 5 場。{status.qualifying_sessions >= 5 ? '開房資格尚待系統開放。' : '繼續參與，你也能成為發起人。'}{Boolean(status.pending_sessions) && <span className="mt-2 block">另有出席紀錄待對帳；目前進度只計入已確認的場次。</span>}</p> : <form className="grid gap-5" onSubmit={async event => {
       event.preventDefault(); if (lock.current) return;
+      if (!/^\d{2}:(00|15|30|45)$/.test(startTime)) { setError('請選擇整點、15、30 或 45 分的開始時間。'); return; }
       const date = new Date(start);
       if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) { setError('請選擇未來的開始時間。'); return; }
       if (conflicts.length) { setError('請先調整時間，避開已預約場次。'); return; }
@@ -156,7 +159,17 @@ export function CreateGuidedRoom() {
         <RoomKindPicker value={kind} onChange={setKind} />
         <p className="text-sm text-muted">{kind==='hosted'?'你將擔任主持人，帶大家開場與收尾；系統會提醒流程。':'你是本場發起人，不需主持；系統會提醒分享目標、開始專注與結束。'}</p>
         <RoomTopicPicker value={title} onChange={setTitle} />
-        <label className="grid gap-2">開始時間<input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className={field}/><span className="text-sm text-muted">此欄位使用裝置時區：{zone}。{end ? `結束時間：${end}。` : ''}共 55 分鐘，最多 5 人，包含你。</span></label>
+        <fieldset className="grid gap-2">
+          <legend className="mb-2">開始時間</legend>
+          <div className="grid grid-cols-2 gap-3">
+            <input aria-label="開始日期" required type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className={field}/>
+            <select aria-label="開始時間" required value={startTime} onChange={e=>setStartTime(e.target.value)} className={field}>
+              <option value="" disabled>選擇時間</option>
+              {Array.from({length:96},(_,index)=>{ const time = `${String(Math.floor(index/4)).padStart(2,'0')}:${String(index%4*15).padStart(2,'0')}`; return <option key={time} value={time}>{time}</option>; })}
+            </select>
+          </div>
+          <p className="text-sm text-muted">此欄位使用裝置時區：{zone}。{end ? `結束時間：${end}。` : ''}共 55 分鐘，最多 5 人，包含你。</p>
+        </fieldset>
         {conflicts.length > 0 && <div role="alert" className="rounded-lg border border-coral bg-cream p-4"><p className="font-bold">這個時段與已預約場次重疊</p>{conflicts.map(booking => <p key={booking.id} className="mt-2 text-sm"><a className="text-forest underline" href={`/my-sessions#${booking.id}`}>{booking.sessions!.title} · {formatSessionRange(booking.sessions!.starts_at,booking.sessions!.ends_at,zone || 'UTC')}</a></p>)}<p className="mt-2 text-sm">請調整開始時間，或先取消原本的預約。</p></div>}
         <p className="text-sm text-muted">3 分鐘分享目標、47 分鐘專注、5 分鐘自由交流。下一步可選擇你的個人待辦；建立後公開的是場次資訊，不是你的待辦內容。</p>
         {error ? <div role="alert" className="rounded-lg border border-coral bg-cream p-4 text-ink"><p>{error}</p>{error.includes('重疊') || error.includes('未確認') ? <a href="/my-sessions" className="mt-2 inline-block font-semibold text-forest underline">查看已預約場次 →</a> : null}</div> : null}

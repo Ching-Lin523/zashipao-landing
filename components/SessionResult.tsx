@@ -29,7 +29,7 @@ export function SessionResult({sessionId,showSessionHeading=true}:{sessionId:str
  <p className="mb-4 text-sm text-muted">{review.tasks.filter(t=>t.completed).length} / {review.tasks.length} 件已完成</p>
  <ul className="grid gap-3">{review.tasks.map(task=><li key={task.id}><label className="flex items-start gap-3 rounded-lg border border-border bg-paper p-4"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-forest" checked={task.completed} disabled={task.completed||busy!==null} onChange={async()=>{if(lock.current)return;lock.current=true;setBusy(task.id);setError('');try{const {data,error}=await browserAuth().rpc('session_review_tasks',{p_session_id:sessionId,p_complete_task:task.id});if(error)throw error;setReview(data as Review);window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));}catch{setError('尚未確認補記成功，請重新載入確認後再試。');}finally{lock.current=false;setBusy(null);}}}/><span className="min-w-0 break-words">{snapshotTaskDisplayTitle(task.title)}</span>{busy===task.id&&<span role="status">保存中…</span>}</label></li>)}</ul>
  {!review.tasks.length&&<p className="text-sm text-muted">這場沒有選待辦。</p>}
- {review.ongoing&&<Link href={`/sessions/room/${sessionId}`} className="inline-block rounded-lg border border-border px-5 py-3 text-sm">返回房間</Link>}
+ {review.ongoing&&<Link href={`/sessions/waiting/${sessionId}`} className="inline-block rounded-lg border border-border px-5 py-3 text-sm">返回房間</Link>}
  </>}
  <div className="mt-6 flex flex-wrap gap-3"><Link href="/tasks" className="rounded-lg border border-border px-5 py-3 text-sm">回到我的待辦清單</Link><Link href="/sessions" className="rounded-lg bg-coral px-5 py-3 text-sm font-bold text-ink">安排下一場 →</Link></div>
  </section>;

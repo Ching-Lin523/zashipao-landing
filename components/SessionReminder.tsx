@@ -120,14 +120,10 @@ export function SessionReminder() {
   }, [active, allowed]);
 
   function close(snooze = false) { if (active) write(active, snooze ? 'snoozed' : 'dismissed'); setActive(null); }
-  function enter(entry: Entry) { write(entry,'dismissed'); setActive(null); router.push(`/sessions/${Date.now() >= Date.parse(entry.session.starts_at) ? 'room' : 'waiting'}/${entry.session.id}`); }
+  function enter(entry: Entry) { write(entry,'dismissed'); setActive(null); router.push(`/sessions/waiting/${entry.session.id}`); }
   const subject = (entry: Entry) => entry.session.room_kind === 'hosted' && entry.session.host_id === entry.user ? '你主持的場次' : '你預約的場次';
   const begun = (entry: Entry) => now >= Date.parse(entry.session.starts_at);
   return <>
-    {allowed && upcoming && <aside aria-label="場次提醒" className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border border-forest bg-paper p-4 shadow-lg">
-      <div><p className="font-bold text-forest">{subject(upcoming)}{begun(upcoming) ? '已開始' : '即將開始'}</p><p className="text-sm text-muted">{upcoming.session.title} · {formatSessionRange(upcoming.session.starts_at, upcoming.session.ends_at, timeZone)}</p></div>
-      <button className="min-h-11 rounded-lg bg-forest px-4 py-2 font-bold text-white" onClick={() => enter(upcoming)}>{begun(upcoming) ? '進入房間' : '進入等候區'}</button>
-    </aside>}
     <dialog ref={dialog} aria-labelledby="session-reminder-heading" onCancel={event => { event.preventDefault(); close(); }} className="w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-paper p-6 text-ink backdrop:bg-black/35">
       {active && <><button aria-label="關閉提醒" className="float-right size-11 rounded-lg text-2xl text-muted" onClick={() => close()}>×</button>
         <p className="font-bold text-forest">{begun(active) ? '場次已開始' : `還有 ${Math.max(1, Math.ceil((Date.parse(active.session.starts_at)-now)/60000))} 分鐘`}</p>
