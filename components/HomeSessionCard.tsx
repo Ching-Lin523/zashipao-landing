@@ -62,7 +62,7 @@ export function HomeSessionCard({ upcomingSessions = [], member, preview = false
   const waiting = !preview && !!session && now !== null && now >= start - 5 * 60 * 1000;
   const remaining = now === null ? 0 : Math.max(0, Math.ceil((end - now) / 1000));
   const href = member && reservation
-    ? live ? reservation.roomHref : waiting ? reservation.waitingHref : reservation.detailsHref
+    ? waiting ? reservation.waitingHref : reservation.detailsHref
     : session ? session.bookingHref : undefined;
 
   return (

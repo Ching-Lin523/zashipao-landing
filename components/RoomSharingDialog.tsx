@@ -13,17 +13,15 @@ export function RoomSharingDialog({ phase, sessionId, onStay, onLeave, preview =
   useEffect(() => {
     if (phase !== 'sharing') { dialog.current?.close(); return; }
     if (shown.current) return;
-    try { if (!preview && sessionStorage.getItem(`room-sharing:${sessionId}`)) return; } catch {}
     shown.current = true;
     dialog.current?.showModal();
-    // Persist the choice, not the opening, so an interrupted choice can be shown again.
+    // Each room visit gets a choice; rerenders within the visit do not reopen it.
   }, [phase, sessionId, preview]);
   const choose = async (leave: boolean) => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError('');
     try {
       await (leave ? onLeave() : onStay());
-      try { if (!preview) sessionStorage.setItem(`room-sharing:${sessionId}`, 'chosen'); } catch {}
       dialog.current?.close();
     } catch { setError('操作未完成，請再試一次。'); }
     finally { lock.current = false; setBusy(false); }

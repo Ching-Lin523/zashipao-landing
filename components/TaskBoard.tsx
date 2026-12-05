@@ -510,13 +510,13 @@ export function TaskBoard() {
                       >
                         {task.completed ? <svg className="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : null}
                       </button>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-start gap-2">
                           {!task.completed ? <button type="button" onClick={() => togglePriority(task.id)}
                             aria-label={`${task.priority ? "取消優先" : "標記優先"}：${task.title}`} title={task.priority ? "取消優先" : "標記為優先"}
                             className={`inline-flex size-7 shrink-0 items-center justify-center rounded text-xl leading-none transition-colors focus-visible:outline-terracotta ${task.priority ? "text-[#D49A18]" : "text-border-d hover:bg-cream hover:text-[#D49A18]"}`}>
                             <span aria-hidden="true">{task.priority ? "★" : "☆"}</span>
                           </button> : null}
+                        <div className="min-w-0 flex-1">
                           <div
                             className={`break-words text-[.95rem] font-bold leading-relaxed ${task.completed ? "text-forest line-through" : ""}`}
                             title={task.title}
@@ -526,7 +526,6 @@ export function TaskBoard() {
                             </span> : null}
                             {task.title}
                           </div>
-                        </div>
                         {!task.completed && task.note ? (
                           <div
                             className="mt-0.5 truncate text-xs leading-relaxed text-light"
@@ -536,6 +535,7 @@ export function TaskBoard() {
                           </div>
                         ) : null}
                         <TaskSessionBadge taskId={task.id} />
+                        </div>
                       </div>
                       <div className="justify-self-end text-right text-sm font-semibold text-muted max-[520px]:col-start-2 max-[520px]:row-start-2 max-[520px]:justify-self-start max-[520px]:text-left">
                         {!task.completed ? task.deadline ? (

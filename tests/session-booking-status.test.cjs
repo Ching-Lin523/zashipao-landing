@@ -26,3 +26,16 @@ test('booking click reserves once before navigating and preserves task selection
  assert.equal(calls.length, 2);
  assert.equal(render({ bookings: {} }, { full: true }).disabled, true);
 });
+test('ongoing booking reserves before entering the waiting bridge; ended sessions cannot book', async () => {
+ const calls=[];
+ const button=render({bookings:{}},{startsAt:new Date(Date.now()-60000).toISOString(),endsAt:new Date(Date.now()+60000).toISOString()},calls).children[0];
+ assert.equal(button.children,'立即加入 →');
+ await button.onClick();
+ assert.equal(calls[1],'/sessions/waiting/session');
+ assert.equal(render({bookings:{}},{endsAt:new Date(Date.now()-1000).toISOString()}).children,'已結束');
+});
+
+test('existing ongoing bookings also enter through the waiting bridge, even when full', () => {
+ const r = render({ bookings: { session: 'booking' } }, { full: true, startsAt: new Date(Date.now()-60000).toISOString(), endsAt: new Date(Date.now()+60000).toISOString() });
+ assert.equal(r.children[1].href, '/sessions/waiting/session');
+});
