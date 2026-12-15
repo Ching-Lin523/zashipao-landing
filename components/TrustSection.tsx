@@ -20,7 +20,7 @@ export function TrustSection() {
         <div>
           <p className="mb-4 text-sm font-bold text-[#F4C9B9]">加入前，先把規則說清楚</p>
           <h2 id="trust-title" className="font-sans text-[clamp(2.1rem,4vw,3.8rem)] font-black leading-[1.08]">
-            小規模共做，<br />不靠誇大的數字。
+            每場最多 5 人，<br />安靜一起做事。
           </h2>
           <p className="mt-5 max-w-[430px] text-sm leading-[1.75] text-white/80">
             雜事房目前仍在小規模測試。真實使用者見證會在確認內容與公開授權後再放上首頁。
