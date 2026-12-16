@@ -9,4 +9,3 @@
  .split .tagline { font-size:clamp(1.7rem,3vw,2.8rem); white-space:nowrap; }
  .split .splitArt { width:100%; max-width:520px; justify-self:center; }
 }
-

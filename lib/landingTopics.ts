@@ -6,6 +6,7 @@ export const landingTopics = [
   { id: 'work', title: '工作與求職', description: '改履歷、準備面試、寫企劃，也可以留點時間給自己的副業。' },
 ] as const;
 export function landingTopic(title: string) {
-  const normalized = title.trim() === '生活雜事' ? '生活大小事' : title.trim();
+  const aliases: Record<string, string> = { '生活雜事': '生活大小事', '學習充電': '學習與習慣', '工作推進': '工作與求職' };
+  const normalized = aliases[title.trim()] ?? title.trim();
   return landingTopics.find(topic => topic.title === normalized);
 }

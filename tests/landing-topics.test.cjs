@@ -18,3 +18,9 @@ test('topic filters distinguish the three existing labels and leave custom rooms
  assert.equal(landingTopic('雜事房共同專注'),undefined);
  assert.equal(landingTopic('工作與求職分享會'),undefined);
 });
+
+test('updated room names retain homepage category filters',()=>{
+ assert.equal(landingTopic('學習充電').id,'learning');
+ assert.equal(landingTopic('工作推進').id,'work');
+ assert.equal(landingTopic('各自做事'),undefined);
+});
