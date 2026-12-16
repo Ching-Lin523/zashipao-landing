@@ -1,6 +1,6 @@
 'use client';
 export const roomTopics = [
-  { title: '生活雜事', description: '整理收納、做家事、預約繳費，或其他拖著沒處理的事。' },
+  { title: '生活大小事', description: '整理收納、繳費、做家事，或畫畫、手作，留點時間給自己。' },
   { title: '學習與習慣', description: '唸書、準備考試、閱讀、學語言、運動。' },
   { title: '工作與求職', description: '處理工作、寫報告、改履歷、找工作、準備面試。' },
 ] as const;

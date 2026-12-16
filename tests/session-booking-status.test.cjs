@@ -39,3 +39,21 @@ test('existing ongoing bookings also enter through the waiting bridge, even when
  const r = render({ bookings: { session: 'booking' } }, { full: true, startsAt: new Date(Date.now()-60000).toISOString(), endsAt: new Date(Date.now()+60000).toISOString() });
  assert.equal(r.children[1].href, '/sessions/waiting/session');
 });
+test('homepage signed-out action opens the protected booking page without reserving', () => {
+ const calls=[];
+ const action=render({bookings:{},signedOut:true},{signedOutHref:'/sessions/book?session=session',upcomingLabel:'預約這場 ↗'},calls);
+ assert.equal(action.href,'/sessions/book?session=session');
+ assert.equal(action.children,'預約這場 ↗');
+ assert.equal(calls.length,0);
+ assert.equal(render({bookings:{},signedOut:true},{full:true,signedOutHref:'/sessions/book?session=session'}).disabled,true);
+});
+
+test('landing waiting entry is available only within five minutes of start for booked users', () => {
+ const status={bookings:{session:'booking'}};
+ const endsAt=new Date(Date.now()+3600000).toISOString();
+ const near={landing:true,startsAt:new Date(Date.now()+240000).toISOString(),endsAt};
+ assert.equal(render(status,near).children[1].children,'進入等候區 ↗');
+ assert.equal(render(status,near).children[1].href,'/sessions/waiting/session');
+ assert.equal(render(status,{...near,startsAt:new Date(Date.now()+600000).toISOString()}).children[1].href,'/my-sessions#booking');
+ assert.equal(render(status,{...near,landing:false}).children[1].children,'查看預約');
+});

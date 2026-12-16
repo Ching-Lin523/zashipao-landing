@@ -8,7 +8,6 @@ import type { Task } from "./taskStore";
 import { TaskSyncStatus } from "./TaskSyncStatus";
 import { ProductHeader } from './ProductHeader';
 import { browserAuth } from "@/lib/supabase/browser";
-import { TaskOverview } from './TaskOverview';
 import { WeeklyTasks } from "./WeeklyTasks";
 import { TaskSessionBadge } from "./TaskSessionBadge";
 import { TaskActionMenu } from './TaskActionMenu';
@@ -300,7 +299,6 @@ export function TaskBoard() {
                 把一直卡著的小事先放進來。預約場次時，可以直接從這裡挑今天要處理哪幾件。
               </p>
             </div>
-            <TaskOverview />
           </div>
         </section>
 

@@ -211,3 +211,9 @@ dialog[open] .sharing-confetti-piece {
   .room-tools { height: 560px; }
   .room-controls-bar { position: sticky; bottom: 0; z-index: 30; }
 }
+
+/* Home editorial typography; no changes to product screens. */
+.landing-page { line-break: strict; }
+.landing-page p { text-wrap: pretty; }
+.landing-heading { font-family: var(--font-sans), sans-serif; font-size: clamp(1.85rem, 3.7vw, 3.7rem); font-weight: 900; line-height: 1.3; text-wrap: balance; }
+.landing-tagline { font-size: clamp(1.7rem, 4vw, 3.65rem); line-height: 1.4; text-wrap: balance; }

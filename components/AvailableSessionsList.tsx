@@ -92,7 +92,7 @@ function SessionListContent({ sessions: publicSessions, tasks, failed, roomKinds
               <div className="flex w-full flex-col items-end gap-3 sm:w-64 sm:shrink-0">
                 {preview ? <>
                   <span className="text-sm text-muted">{session.booked_count} / {session.capacity} 人 · 示意</span>
-                  <button type="button" disabled={session.booked_count >= session.capacity} onClick={()=>setPreviewMessage(`你選擇了「${session.title}」。正式流程下一步會選擇自己的待辦，再確認預約；此處不會建立預約。`)} className="min-h-11 rounded-lg bg-coral px-5 py-2 font-bold text-ink disabled:bg-cream disabled:text-muted">{session.booked_count >= session.capacity ? '已額滿' : '預約這場 →'}</button>
+                  <button type="button" disabled={session.booked_count >= session.capacity} onClick={()=>setPreviewMessage(`你選擇了「${session.title}」。正式流程下一步會選擇自己的待辦，再確認預約；此處不會建立預約。`)} className="inline-flex h-11 w-28 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-coral px-3 text-sm font-bold text-ink disabled:bg-cream disabled:text-muted">{session.booked_count >= session.capacity ? '已額滿' : '預約這場 →'}</button>
                 </> : <><SessionCapacity session={session} /><SessionBookingAction sessionId={session.id} startsAt={session.starts_at} endsAt={session.ends_at} full={session.booked_count >= session.capacity} tasks={tasks} /></>}
               </div>
             </article>

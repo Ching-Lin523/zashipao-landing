@@ -8,6 +8,7 @@ import { useTimeZone } from "./TimeZoneProvider";
 
 // Supply published sessions and verified account data from the server when available.
 export type HomeSession = {
+  roomKind?: 'quiet' | 'hosted';
   title: string;
   startsAt: string;
   endsAt: string;
