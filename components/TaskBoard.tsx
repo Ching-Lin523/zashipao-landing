@@ -571,14 +571,17 @@ export function TaskBoard() {
                             <span aria-hidden="true">{task.priority ? "★" : "☆"}</span>
                           </button> : <span aria-hidden="true" className="size-7 shrink-0" />}
                         <div className="min-w-0 flex-1">
-                          <div
-                            className={`break-words text-[.95rem] font-bold leading-relaxed ${task.completed ? "text-forest line-through" : ""}`}
-                            title={task.title}
-                          >
-                            {task.completed || status.label === "快到期" ? <span className={`mr-2 inline-flex rounded px-1.5 py-0.5 text-[.68rem] font-bold ${task.completed ? "bg-forest text-white" : status.className}`}>
-                              {task.completed ? "已完成" : "快到期"}
-                            </span> : null}
-                            {task.title}
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <div
+                              className={`min-w-0 break-words text-[.95rem] font-bold leading-relaxed ${task.completed ? "text-forest line-through" : ""}`}
+                              title={task.title}
+                            >
+                              {task.completed || status.label === "快到期" ? <span className={`mr-2 inline-flex rounded px-1.5 py-0.5 text-[.68rem] font-bold ${task.completed ? "bg-forest text-white" : status.className}`}>
+                                {task.completed ? "已完成" : "快到期"}
+                              </span> : null}
+                              {task.title}
+                            </div>
+                            <TaskSessionBadge taskId={task.id} inline />
                           </div>
                         {!task.completed && task.note ? (
                           <div
@@ -588,7 +591,6 @@ export function TaskBoard() {
                             {task.note}
                           </div>
                         ) : null}
-                        <TaskSessionBadge taskId={task.id} />
                         </div>
                       </div>
                       <div className="justify-self-center text-center text-sm font-semibold text-muted max-[900px]:col-start-2 max-[900px]:row-start-2 max-[900px]:justify-self-start max-[900px]:text-left">
