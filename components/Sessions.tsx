@@ -36,11 +36,10 @@ function SessionList({ sessions, loadError, topic }: { sessions: HomeSession[]; 
         const id=getId(session),count=counts?.[id]??session.bookedCount??0,capacity=session.capacity??5;
         const day=(value:string)=>new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
         const crossDay=day(session.startsAt)!==day(session.endsAt);
-        const normalized=landingTopic(session.title);
         const live = now !== null && Date.parse(session.startsAt) <= now && Date.parse(session.endsAt) > now && count >= 0 && count < capacity;
         return <article key={id} className="grid items-center gap-5 border-b border-ink/25 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_115px_200px]">
           <div className="min-w-0">{live && <p className="mb-2 text-sm font-bold text-forest">進行中 · 剩餘 {Math.ceil((Date.parse(session.endsAt)-now!)/60000)} 分鐘</p>}<p className="font-bold">{formatSessionDate(session.startsAt,timeZone)}</p><p className="mt-2 text-base leading-7 text-muted">{formatSessionTime(session.startsAt,timeZone)}–{crossDay?`${formatSessionDate(session.endsAt,timeZone)} `:''}{formatSessionTime(session.endsAt,timeZone)}</p></div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2"><h3 className="break-words text-xl font-black">{normalized?.title??session.title}</h3>{(session.roomKind === 'quiet' || session.roomKind === 'hosted') && <span className="shrink-0 rounded bg-forest-lt px-2 py-1 text-sm font-medium text-forest">{session.roomKind === 'hosted' ? '主持房' : '安靜房'}</span>}</div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2"><h3 className="break-words text-xl font-black">{session.title}</h3>{(session.roomKind === 'quiet' || session.roomKind === 'hosted') && <span className="shrink-0 rounded bg-forest-lt px-2 py-1 text-sm font-medium text-forest">{session.roomKind === 'hosted' ? '主持房' : '安靜房'}</span>}</div>
           <div>{count<0?<span className="text-sm text-muted">報名人數暫時無法載入</span>:<SessionAvailability bookedCount={count} capacity={capacity}/>}</div>
           <div className="min-w-0 justify-self-end"><SessionBookingAction landing sessionId={id} startsAt={session.startsAt} endsAt={session.endsAt} full={count>=capacity} tasks="" upcomingLabel="預約這場 ↗" signedOutHref={session.bookingHref}/></div>
         </article>;

@@ -6,18 +6,11 @@ import styles from './RoomIntroductions.module.css';
 
 // Bound the visible ink, keeping the original illustration files untouched.
 const artwork = {
+  general: { width: 1536, height: 1024, x: 230, y: 50, inkWidth: 1090, inkHeight: 950 },
   life: { width: 480, height: 320, x: 58, y: 22, inkWidth: 357, inkHeight: 272 },
   learning: { width: 480, height: 320, x: 36, y: 25, inkWidth: 412, inkHeight: 279 },
   work: { width: 480, height: 320, x: 56, y: 33, inkWidth: 375, inkHeight: 254 },
 };
-const descriptions = {
-  life: '整理房間、記帳，或是把下趟旅行的行程安排好。',
-  learning: '讀幾頁書、練練日文，繼續上那堂買了半年的線上課程。',
-  work: '修改履歷、準備面試，或是利用下班時間做自己的專案。',
-};
-
-const endings = { life: '旅行的行程安排好。', learning: '半年的線上課程。', work: '做自己的專案。' };
-
 export function RoomIntroductions() {
   return <section id="rooms" className="bg-paper px-[6%] py-16" aria-labelledby="room-introduction-title">
     <div className="mx-auto max-w-6xl">
@@ -43,12 +36,12 @@ export function RoomIntroductions() {
             <div className={styles.categoryHeading}>
               <div className={styles.artSlot} aria-hidden="true">
                 <div className={styles.artCrop} style={crop}>
-                  <Image unoptimized src={`/illustrations/topic-${topic.id}-pen.webp`} alt="" width={art.width} height={art.height} className={styles.artImage}/>
+                  <Image unoptimized src={`/illustrations/topic-${topic.id}-pen.${topic.id === 'general' ? 'png' : 'webp'}`} alt="" width={art.width} height={art.height} className={styles.artImage}/>
                 </div>
               </div>
               <h3 className={styles.title}>{topic.title}</h3>
             </div>
-            <p className={styles.description}>{descriptions[topic.id].slice(0, -endings[topic.id].length)}<span className={styles.ending}>{endings[topic.id]}</span></p>
+            <p className={styles.description}>{topic.description}</p>
             <Link href={`/?topic=${topic.id}#sessions`} aria-label={`查看${topic.title}場次`} className={styles.cta}>查看場次 ↗</Link>
           </article>;
         })}

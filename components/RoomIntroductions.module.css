@@ -14,8 +14,8 @@
  .intro { grid-template-columns:1fr 1fr; gap:36px; }
  .invitation { transform:translateY(24px); }
 }
-@media(min-width:1024px) {
- .categories { grid-template-columns:repeat(3,minmax(0,1fr)); gap:40px; margin-top:44px; }
+@media(min-width:1100px) {
+ .categories { grid-template-columns:repeat(4,minmax(0,1fr)); gap:28px; margin-top:44px; }
  .category { padding:26px 0 0; align-items:center; text-align:center; }
  .categoryHeading { display:flex; flex-direction:column; align-items:center; align-self:center; width:max-content; max-width:100%; gap:18px; }
  .artSlot { flex:auto; height:64px; min-height:0; }
@@ -26,3 +26,9 @@
 }
 
 .ending { display:inline-block; max-width:100%; }
+
+@media(min-width:640px) and (max-width:1099px) {
+ .categories { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; }
+ .cta { margin-top:auto; }
+ .description { margin-bottom:16px; }
+}
