@@ -21,8 +21,8 @@ export function ProblemSection() {
         <div className="mt-6 space-y-3.5 text-base leading-[1.85] text-muted">
           <p>以前巷口的雜貨店，什麼人都會來。有人拎著空瓶來買醬油，放學的孩子蹲在冰櫃前挑冰棒。門口幾張塑膠椅，坐著幾個原本只打算來買包鹽的人。</p>
           <p>長大以後，我們也喜歡往咖啡廳跑。身邊有人翻書、有人敲著鍵盤，即使整個下午沒和誰說上幾句話，還是很喜歡待在那裡。</p>
-          <p>我們想在網路上也開一間這樣的小店。</p>
-          <p className="font-bold">以前的雜貨店，放著生活裡需要的各種東西。現在的雜事房，希望放得下生活裡想做的各種事情。</p>
+          <p>後來發現，我們喜歡的，是身邊有人，卻又可以自在做自己的事的感覺。</p>
+          <p>於是有了雜事房。以前的雜貨店，放著生活裡需要的各種東西。現在的雜事房，希望放得下生活裡想做的各種事情。</p>
           <p className="font-bold text-ink">一間房，五個位置。歡迎來坐坐。</p>
         </div>
         <FiveChairsIllustration className="mt-7" />
