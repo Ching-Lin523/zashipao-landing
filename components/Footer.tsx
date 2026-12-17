@@ -18,7 +18,7 @@ export function Footer() {
           </Link>
         ))}
       </div>
-      <span>© 2026 雜事房 · 線上共做空間</span>
+      <span>© {new Date().getFullYear()} 雜事房 · 線上共做空間</span>
     </footer>
   );
 }

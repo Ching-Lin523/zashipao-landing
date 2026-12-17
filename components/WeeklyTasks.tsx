@@ -523,7 +523,7 @@ export function WeeklyTasks({ refreshKey = 0, selection, selectionMode, onSelect
             </div>
           </div>
           {!startsLater && target ? <p className={`self-center text-center text-xs font-bold text-forest ${overviewOnly ? "col-start-2 max-[900px]:col-start-1" : "col-start-3 max-[900px]:col-start-2"} max-[900px]:row-start-2 max-[900px]:col-span-2 max-[900px]:text-left`}>{rangeMode ? <><span className="block">已完成 {completed} 次</span><span className="block font-normal text-muted">區間共 {target} 次</span></> : <>完成 {completed}／{target} 次</>}</p> : null}
-          <div className={`self-start justify-self-end ${overviewOnly ? "col-start-3 max-[900px]:col-start-2" : "col-start-4 max-[900px]:col-start-3"} max-[900px]:row-start-1`}>{actionButtons}</div>
+          <div className={`self-center justify-self-center max-[900px]:self-start max-[900px]:justify-self-end ${overviewOnly ? "col-start-3 max-[900px]:col-start-2" : "col-start-4 max-[900px]:col-start-3"} max-[900px]:row-start-1`}>{actionButtons}</div>
         </div>
         {cycleEnded && allCompleted && !canArchive ? <p className={`mt-1 text-xs text-muted ${overviewOnly ? "ml-16 max-[900px]:ml-0" : "ml-[104px] max-[900px]:ml-10"}`}>其他期尚有 {cycleTasks.filter(task => !task.completed).length} 次未完成，全部完成後可封存。</p> : null}
         {!overviewOnly && occurrences.length === 1 && !expanded ? <div className="ml-10">{occurrences[0].id >= 0 ? <TaskSessionBadge taskId={occurrences[0].id} inline /> : null}</div> : null}

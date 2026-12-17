@@ -1,0 +1,11 @@
+.art { pointer-events:none; user-select:none; display:none; }
+.art img { display:block; width:100%; height:auto; }
+@media(min-width:1024px) {
+ .art { display:block; }
+ .split { display:grid; grid-template-columns:55% 45%; align-items:center; max-width:min(1200px,84vw); text-align:left; }
+ .split .eyebrow,.split .actions { justify-content:flex-start; }
+ .split .description { margin-left:0; max-width:550px; }
+ .split .description p:first-child span { display:block; }
+ .split .tagline { font-size:clamp(1.7rem,3vw,2.8rem); white-space:nowrap; }
+ .split .splitArt { width:100%; max-width:520px; justify-self:center; }
+}
