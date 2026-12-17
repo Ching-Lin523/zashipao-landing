@@ -137,7 +137,7 @@ export function MySessions() {
           {session && now !== null && now >= Date.parse(session.starts_at) - 300000 && now < Date.parse(session.ends_at) ? <Link href={`/sessions/waiting/${booking.session_id}`} className="inline-flex rounded-lg bg-forest px-5 py-3 text-sm font-bold text-white">{started ? '進入房間' : '進入等候區'}</Link> : <p className="text-xs text-light">{session && now !== null && now >= Date.parse(session.ends_at) ? '這場活動已結束。' : '等候區於活動開始前五分鐘開放。'}</p>}
         </div>
         {!started && <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        {session?.creator_id === sync.userId ? (counts[booking.session_id] ? <CreatorSessionActions sessionId={booking.session_id} others={Math.max(0,counts[booking.session_id].booked_count-1)} hosted={session.room_kind==='hosted'} started={started} onSaved={load}/> : <p>載入人數後可管理場次。</p>) : <CancelBookingButton bookingId={booking.id} disabled={!!busy} started={started} onSaved={load}/>}
+        {session?.creator_id === sync.userId ? (counts[booking.session_id] ? <CreatorSessionActions startsAt={session.starts_at} sessionId={booking.session_id} others={Math.max(0,counts[booking.session_id].booked_count-1)} hosted={session.room_kind==='hosted'} started={started} onSaved={load}/> : <p>載入人數後可管理場次。</p>) : <CancelBookingButton bookingId={booking.id} disabled={!!busy} started={started} onSaved={load}/>}
         {session && !started ? <AddToCalendar session={{ id: booking.session_id, ...session }} /> : null}
         </div>}
       </article>;

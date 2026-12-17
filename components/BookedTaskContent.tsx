@@ -1,4 +1,5 @@
 'use client';
+import { openDatePicker } from '@/lib/dateInput';
 import { useState } from 'react';
 import type { Task } from './taskStore';
 import { useSharedTasks } from './useSharedTasks';
@@ -52,7 +53,7 @@ export function BookedTaskContent({ task, disabled }: { task: Task; disabled: bo
     {saveError ? <p role="alert" className="mb-3 text-sm text-terracotta">{saveError}</p> : null}
     <fieldset disabled={disabled || sync.saving || sync.loading || !!sync.error} className="grid min-w-0 gap-3">
       <label className="grid gap-1 text-sm">待辦名稱<input autoFocus required value={title} onChange={event => setTitle(event.target.value)} className="min-w-0 rounded-lg border border-border bg-white px-3 py-2" /></label>
-      {!recurringGoalId ? <><label className="grid gap-1 text-sm">預計完成日期<input type="date" value={deadline} onChange={event => setDeadline(event.target.value)} className="min-w-0 rounded-lg border border-border bg-white px-3 py-2" /></label>
+      {!recurringGoalId ? <><label className="grid gap-1 text-sm">預計完成日期<input type="date" onClick={openDatePicker} value={deadline} onChange={event => setDeadline(event.target.value)} className="min-w-0 rounded-lg border border-border bg-white px-3 py-2" /></label>
       <label className="grid gap-1 text-sm">備注<textarea rows={2} value={note} onChange={event => setNote(event.target.value)} className="min-w-0 rounded-lg border border-border bg-white px-3 py-2" /></label></> : null}
       <div className="flex flex-wrap gap-3"><button type="submit" disabled={!title.trim()} className="min-h-11 rounded-full bg-terracotta px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{sync.saving ? '儲存中…' : '儲存修改'}</button><button type="button" onClick={() => setEditing(false)} className="min-h-11 px-3 py-2 text-sm text-muted">取消</button></div>
     </fieldset>

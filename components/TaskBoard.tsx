@@ -1,5 +1,6 @@
 "use client";
 
+import { openDatePicker } from '@/lib/dateInput';
 import { useDeleteConfirmation } from './useDeleteConfirmation';
 import { useTaskSelection, TaskSelectionControls } from './TaskBatchActions';
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -14,17 +15,6 @@ import { TaskActionMenu } from './TaskActionMenu';
 
 type TaskStatus = "overdue" | "urgent" | "open";
 type RecurrenceUnit = "day" | "week" | "month";
-
-function openDatePicker(event: React.MouseEvent<HTMLInputElement>) {
-  const input = event.currentTarget;
-  if (input.disabled || input.readOnly) return;
-  try {
-    input.showPicker?.();
-  } catch {
-    // Keep native date entry available where opening the picker is unsupported.
-    input.focus();
-  }
-}
 
 function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;

@@ -1,4 +1,5 @@
 'use client';
+import { openDatePicker } from '@/lib/dateInput';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { browserAuth } from '@/lib/supabase/browser';
@@ -164,12 +165,7 @@ export function CreateGuidedRoom() {
         <fieldset className="grid gap-2">
           <legend className="mb-2">開始時間</legend>
           <div className="grid grid-cols-2 gap-3">
-            <input aria-label="開始日期" required type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} onClick={event => {
-              const input = event.currentTarget;
-              if (input.matches(':disabled') || input.readOnly) return;
-              try { input.showPicker?.(); }
-              catch { input.focus(); }
-            }} className={`${field} cursor-pointer`}/>
+            <input aria-label="開始日期" required type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} onClick={openDatePicker} className={`${field} cursor-pointer`}/>
             <select aria-label="開始時間" required value={startTime} onChange={e=>setStartTime(e.target.value)} className={field}>
               <option value="" disabled>選擇時間</option>
               {Array.from({length:96},(_,index)=>{ const time = `${String(Math.floor(index/4)).padStart(2,'0')}:${String(index%4*15).padStart(2,'0')}`; return <option key={time} value={time}>{time}</option>; })}

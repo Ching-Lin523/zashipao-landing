@@ -1,4 +1,5 @@
 'use client';
+import { openDatePicker } from '@/lib/dateInput';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -97,7 +98,7 @@ export function CloudBooking({ session, initialIds }: { session: PublicSession; 
             <input required value={title} onChange={event => setTitle(event.target.value)} placeholder="例如：買電池、預約看診" className="min-h-11 min-w-0 rounded-lg border border-border px-3 py-2" />
           </label>
           <details className="mt-3 text-sm text-muted"><summary className="cursor-pointer py-2">補充日期與備注（選填）</summary>
-            <label className="mt-2 grid gap-1">預計完成日期<input type="date" value={deadline} onChange={event => setDeadline(event.target.value)} className="min-w-0 rounded-lg border border-border px-3 py-2" /></label>
+            <label className="mt-2 grid gap-1">預計完成日期<input type="date" onClick={openDatePicker} value={deadline} onChange={event => setDeadline(event.target.value)} className="min-w-0 rounded-lg border border-border px-3 py-2" /></label>
             <label className="mt-3 grid gap-1">備注<textarea value={note} onChange={event => setNote(event.target.value)} rows={2} className="min-w-0 rounded-lg border border-border px-3 py-2" /></label>
           </details>
           <button type="submit" disabled={!title.trim()} className="mt-3 min-h-11 rounded-lg bg-forest px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{adding ? '新增中…' : '新增並勾選'}</button>
