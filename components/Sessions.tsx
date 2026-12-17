@@ -25,10 +25,6 @@ function SessionList({ sessions, loadError, topic }: { sessions: HomeSession[]; 
   const visible = [...all.values()].filter(session => (now === null || Date.parse(session.endsAt)>now) && (!chosenTopic || landingTopic(session.title)?.id === chosenTopic.id)).sort((a,b)=>{ const joinable=(s:HomeSession)=>{const count=counts?.[getId(s)]??s.bookedCount??0;return now!==null && Date.parse(s.startsAt)<=now && Date.parse(s.endsAt)>now && count>=0 && count<(s.capacity??5);}; return Number(joinable(b))-Number(joinable(a)) || Date.parse(a.startsAt)-Date.parse(b.startsAt);}).slice(0,4);
   return <section id="sessions" className="scroll-mt-24 border-t border-border bg-paper px-[6%] py-16"><div className="mx-auto max-w-6xl">
     <div className="mb-9 flex flex-wrap items-end justify-between gap-6"><div><p className="mb-5 text-sm font-bold text-forest">近期場次</p><h2 className="landing-heading">什麼時候有空？</h2><p className="mt-5 text-base leading-[1.85] text-muted">可以提前預約，臨時想加入也歡迎。</p></div><ButtonLink href="/sessions" variant="outline" className="min-h-11 border-border-d bg-paper px-5 py-3">查看所有場次 ↗</ButtonLink></div>
-    <div aria-label="房型說明" className="mb-6 grid gap-3 text-base leading-[1.85] text-muted md:grid-cols-2 md:gap-8">
-      <p><strong className="font-bold text-forest">安靜房</strong>｜用文字打聲招呼，跟著時間提示，各自做事。</p>
-      <p><strong className="font-bold text-forest">主持房</strong>｜有人帶大家開場和收尾，中間一樣各自專心。</p>
-    </div>
     <nav aria-label="首頁場次分類" className="mb-5 flex flex-wrap gap-x-6 gap-y-2">{[{id:'',title:'全部'},...landingTopics].map(item=><Link key={item.id} href={item.id?`/?topic=${item.id}#sessions`:'/#sessions'} aria-current={(chosenTopic?.id??'')===item.id?'page':undefined} className={`inline-flex min-h-11 items-center border-b-2 text-base ${((chosenTopic?.id??'')===item.id)?'border-forest font-bold text-forest':'border-transparent text-muted hover:border-border'}`}>{item.title}</Link>)}</nav>
     <p className="mb-4 min-h-5 text-sm text-muted">{ready && !zoneLoading ? landingTimeZoneLabel(timeZone, isManual) : "正在確認顯示時區…"}</p>
     <div className="border-t-2 border-ink" aria-live="polite">
