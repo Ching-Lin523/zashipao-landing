@@ -26,12 +26,13 @@ export default function PrivacyPage() {
         <header className="py-8 sm:py-10">
           <p className="mb-2 text-sm font-bold text-green">雜事房</p>
           <h1 className="text-3xl font-black sm:text-4xl">隱私政策</h1>
-          <p className="mt-3 text-sm text-muted">生效日期：2026 年 12 月 15 日</p>
+          <p className="mt-3 text-sm text-muted">生效日期：2026 年 12 月 16 日</p>
         </header>
 
         <div className="mb-8 border border-green bg-mint/40 p-5 sm:p-6">
           <h2 className="text-base font-black">先說重點</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7 text-muted">
+            <li>雜事房目前僅提供年滿 18 歲的使用者使用。</li>
             <li>雜事房不會錄製、保存或轉錄你的視訊與音訊。</li>
             <li>我們不販售個人資料，也不將資料分享給第三方做跨網站行為廣告。</li>
             <li>待辦、備註與完成狀態只有你看得到；暱稱、即時影音與房間聊天會讓同房使用者看到。</li>
@@ -133,7 +134,8 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="11. 兒童與未成年人">
-          <p>本服務不是為 13 歲以下兒童設計，我們不會在明知的情況下蒐集其個人資料。未滿 13 歲請勿註冊；若你認為兒童已提供資料，請聯絡我們刪除。其他未成年人應取得父母或監護人同意，並遵守所在地法律。</p>
+          <p>雜事房目前僅提供年滿 18 歲的使用者使用。我們不會在明知的情況下蒐集未滿 18 歲者的個人資料。</p>
+          <p>若我們發現未滿 18 歲者建立或使用帳號，可能停用該帳號並刪除相關個人資料。若你認為未成年人已向我們提供資料，請聯絡我們處理。</p>
         </Section>
 
         <Section title="12. 資料安全">

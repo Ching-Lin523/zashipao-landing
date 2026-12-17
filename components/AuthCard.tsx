@@ -157,6 +157,23 @@ export function AuthCard({ mode }: AuthCardProps) {
                 />
               ) : null}
 
+              {isSignup ? (
+                <label className="flex items-start gap-3 rounded-lg border border-border bg-cream px-4 py-3 text-sm leading-6 text-muted">
+                  <input
+                    type="checkbox"
+                    name="ageAndTermsConfirmed"
+                    required
+                    className="mt-1 size-4 shrink-0 accent-forest"
+                  />
+                  <span>
+                    我確認已年滿 18 歲，並同意{' '}
+                    <Link href="/terms" className="font-bold text-forest underline underline-offset-2">使用條款</Link>
+                    {' '}與{' '}
+                    <Link href="/privacy" className="font-bold text-forest underline underline-offset-2">隱私政策</Link>。
+                  </span>
+                </label>
+              ) : null}
+
               {!isSignup ? <div className="text-right"><Link href="/forgot-password" className="text-sm font-semibold text-terracotta">忘記密碼？</Link></div> : null}
               <button
                 type="submit"
