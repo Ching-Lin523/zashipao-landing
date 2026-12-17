@@ -48,22 +48,21 @@ export function RoomIntroductions() {
       </div>
     </section>
 
-    <section className="bg-cream-d px-[6%] py-16" aria-labelledby="room-kinds-title">
+    <section className="bg-pine px-[6%] py-16 text-white" aria-labelledby="room-kinds-title">
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 lg:grid-cols-[.85fr_1fr_1fr] lg:gap-16">
         <div className="md:col-span-2 lg:col-span-1">
-          <p className="mb-5 text-sm font-bold text-forest">房型介紹</p>
+          <p className="mb-5 text-sm font-bold text-[#F4C9B9]">房型介紹</p>
           <h2 id="room-kinds-title" className="landing-heading">兩種房間</h2>
-          <p className="mt-5 text-base leading-[1.85] text-muted">想不想開口，自己決定。</p>
         </div>
         <div>
-          <p className="mb-5 text-sm font-black text-terracotta">01</p>
-          <h3 className="text-2xl font-black text-forest">安靜房</h3>
-          <p className="mt-4 text-base leading-[1.85] text-muted">用文字打聲招呼，跟著系統提示，各自做事。</p>
+          <p className="mb-5 text-sm font-black text-[#F4C9B9]">01</p>
+          <h3 className="text-2xl font-black">安靜房</h3>
+          <p className="mt-4 text-base leading-[1.85] text-white/80">用文字打聲招呼，跟著系統提示，各自做事。</p>
         </div>
         <div>
-          <p className="mb-5 text-sm font-black text-terracotta">02</p>
-          <h3 className="text-2xl font-black text-forest">主持房</h3>
-          <p className="mt-4 text-base leading-[1.85] text-muted">由開房者帶大家簡單開場和收尾，中間一樣各自專心。</p>
+          <p className="mb-5 text-sm font-black text-[#F4C9B9]">02</p>
+          <h3 className="text-2xl font-black">主持房</h3>
+          <p className="mt-4 text-base leading-[1.85] text-white/80">由開房者帶大家簡單開場和收尾，中間一樣各自專心。</p>
         </div>
       </div>
     </section>

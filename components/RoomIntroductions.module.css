@@ -1,7 +1,7 @@
 .intro { display:grid; align-items:center; gap:24px; }
 .invitation { color:#6B6258; font-size:17px; line-height:1.85; text-wrap:pretty; }
 .categories { display:grid; margin-top:40px; }
-.category { display:flex; flex-direction:column; border-top:1px solid rgb(28 25 23 / .25); padding:24px 0; }
+.category { display:flex; flex-direction:column; padding:24px 0; }
 .categoryHeading { display:flex; align-items:center; gap:18px; }
 .artSlot { display:flex; align-items:center; flex:0 0 54px; min-height:40px; pointer-events:none; }
 .artCrop { position:relative; width:54px; aspect-ratio:var(--art-ratio); overflow:hidden; }

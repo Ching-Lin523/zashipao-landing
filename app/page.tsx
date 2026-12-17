@@ -9,7 +9,6 @@ import { ProblemSection } from "@/components/ProblemSection";
 import { RevealController } from "@/components/RevealController";
 import { Sessions } from "@/components/Sessions";
 import { Ticker } from "@/components/Ticker";
-import { TrustSection } from "@/components/TrustSection";
 import type { HomeSession } from "@/components/HomeSessionCard";
 
 import { getPublicSessions } from "@/lib/publicSessions";
@@ -38,7 +37,6 @@ export default async function Home({ searchParams }: { searchParams: { topic?: s
         <ProblemSection />
         <RoomIntroductions />
         <Sessions sessions={sessions} loadError={failed} topic={searchParams.topic} />
-        <TrustSection />
         <FAQ />
         <CTA />
       </main>
