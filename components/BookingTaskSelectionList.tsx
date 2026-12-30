@@ -97,7 +97,9 @@ export function BookingTaskSelectionList({
     {shownKind === 'one-time' && oneTimeTasks.length ? <section aria-labelledby="booking-one-time-heading">
       <h3 id="booking-one-time-heading" className="sr-only">一次性待辦</h3>
       <div className="divide-y divide-border border-y border-border">
-        {oneTimeTasks.map(task => <div key={task.id} className="flex items-start gap-3 px-1 py-3">
+        {oneTimeTasks.map(task => {
+          const Row = readOnlyTitles ? 'label' : 'div';
+          return <Row key={task.id} className={`flex min-h-11 items-start gap-3 px-1 py-3 ${readOnlyTitles ? disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-cream focus-within:bg-cream' : ''}`}>
           <input
             type="checkbox"
             aria-label={`選取${task.title}`}
@@ -106,8 +108,8 @@ export function BookingTaskSelectionList({
             disabled={disabled}
             onChange={event => onToggle(task.id, event.target.checked)}
           />
-          {readOnlyTitles ? <span className="min-w-0 break-words py-2">{task.title}</span> : <BookedTaskContent task={task} disabled={disabled} />}
-        </div>)}
+          {readOnlyTitles ? <span className="min-w-0 flex-1 break-words py-2">{task.title}</span> : <BookedTaskContent task={task} disabled={disabled} />}
+        </Row>;})}
       </div>
     </section> : null}
 

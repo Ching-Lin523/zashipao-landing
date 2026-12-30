@@ -1,4 +1,5 @@
 'use client';
+import { RoomTaskEditor, RoomTaskTitle } from './RoomTaskEditor';
 import { RoomGuidance } from './RoomGuidance';
 import { roomPhase, roomTiming, roomPhaseLabels, type RoomKind } from '@/lib/roomGuidance';
 import { TaskCompletionNotice } from './TaskCompletionNotice';
@@ -27,6 +28,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState<number | null>(null);
   const lock = useRef(false);
+  const [editingTasks, setEditingTasks] = useState(false);
   const generation = useRef(0);
   useEffect(() => {
     const token = ++generation.current;
@@ -43,7 +45,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
         const result = data as Room;
         reference = { end: Date.parse(result.ends_at), server: Date.parse(result.server_time), local: performance.now() };
         setRoom(result); setRemaining(Math.max(0, Math.ceil((reference.end - reference.server) / 1000))); setError('');
-      } catch (e) { if (active) { setRoom(null); reference = null; setError(messages[(e as {message?: string}).message ?? ''] ?? '連線失敗，請重新載入房間。'); } }
+      } catch (e) { if (active) { setError(messages[(e as {message?: string}).message ?? ''] ?? '連線失敗，請重新載入房間。'); } }
       finally { fetching = false; if (active) setLoading(false); }
     };
     setLoading(true); setRoom(null); void refresh();
@@ -94,9 +96,10 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
       >
         <TaskCompletionNotice />
         <RoomTaskProgress completed={room.tasks.filter(task => task.completed).length} total={room.tasks.length} />
+        <RoomTaskEditor sessionId={sessionId} tasks={room.tasks} disabled={busy !== null || remaining === 0} onBusy={value => { lock.current = value; setEditingTasks(value); }} onSaved={tasks => setRoom(current => current ? { ...current, tasks } : current)} />
 
         <div className="grid gap-3">{room.tasks.map(task => <label key={task.id} className="flex items-start gap-3 rounded-lg border border-border bg-paper p-3">
-          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-forest" checked={task.completed} disabled={busy !== null || remaining === 0} onChange={async event => {
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-forest" checked={task.completed} disabled={busy !== null || editingTasks || remaining === 0} onChange={async event => {
             if (lock.current || remaining === 0) return;
             lock.current = true; setBusy(task.id); setError('');
             const completed = event.target.checked, token = generation.current;
@@ -107,9 +110,9 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
               window.dispatchEvent(new Event('zashipao-cloud-tasks-updated'));
             } catch (e) { if (generation.current === token) setError(messages[(e as {message?: string}).message ?? ''] ?? '儲存結果未確認，請重新載入查看。'); }
             finally { lock.current = false; setBusy(null); }
-          }}/><span className={task.completed ? 'min-w-0 break-words text-sm leading-6 text-muted line-through' : 'min-w-0 break-words text-sm leading-6'}>{task.title}</span>{busy === task.id ? <span role="status" className="text-xs text-muted">儲存中…</span> : null}
+          }}/><span className={task.completed ? 'min-w-0 break-words text-sm leading-6 text-muted line-through' : 'min-w-0 break-words text-sm leading-6'}><RoomTaskTitle task={task}/></span>{busy === task.id ? <span role="status" className="text-xs text-muted">儲存中…</span> : null}
         </label>)}</div>
-        {!room.tasks.length ? <p>先前未勾選代辦事項</p> : null}
+        {!room.tasks.length ? <p>還沒安排待辦也沒關係，可以隨時加入，或直接做自己的事。</p> : null}
       </RoomWorkspace> : !loading ? <Link href={`/sessions/waiting/${sessionId}`} className="text-forest underline">返回等候區</Link> : null}
     </section>
   </div></main>;
