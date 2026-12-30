@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       return reply({ finished: true });
     }
     const { data: room, error } = await db.rpc('get_session_room', { p_session_id: input.sessionId });
-    if (error || !room) return reply({ error: error?.message ?? 'ROOM_UNAVAILABLE' }, 403);
+    if (error || !room) { if (error?.message === 'ACCOUNT_RESTRICTED') { try { await remove(); } catch {} } return reply({ error: error?.message ?? 'ROOM_UNAVAILABLE' }, 403); }
     if (room.finished_at || Date.parse(room.server_time) >= Date.parse(room.ends_at)) {
       try { await remove(); } catch { /* Client also disconnects immediately. */ }
       return reply({ error: 'SESSION_ENDED' }, 403);

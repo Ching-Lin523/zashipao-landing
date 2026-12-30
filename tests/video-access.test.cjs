@@ -47,3 +47,4 @@ test('finish commits result and removes only current user; cleanup failure prese
   assert.equal(f.calls[0], 'finish_my_session'); assert.equal(f.calls[1][2], 'verified-user');
   const failed = await setup({ cleanupFails: true }).run('finish'); assert.equal(failed.body.finished, true); assert.equal(failed.body.mediaCleanupPending, true);
 });
+test('restricted account with an old login cannot receive a token and active participant is removed',async()=>{const f=setup({rpcError:'ACCOUNT_RESTRICTED'});assert.equal((await f.run()).status,403);assert.equal(f.grants.length,0);assert.ok(f.calls.some(c=>c[0]==='remove'));});

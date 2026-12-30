@@ -24,7 +24,8 @@ assert.deepEqual(
   [
     '202612190001_production_schema_baseline.sql',
     '202612190002_production_privileges_baseline.sql',
-    '202612200001_attendance_span_eligibility.sql'
+    '202612200001_attendance_span_eligibility.sql',
+    '202612200002_moderation.sql'
   ],
   'active migration history must start at the production baseline'
 );

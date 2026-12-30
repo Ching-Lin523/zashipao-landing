@@ -10,6 +10,8 @@ export function AccountMenu() {
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, []);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [nickname, setNickname] = useState('');
@@ -29,10 +31,23 @@ export function AccountMenu() {
       setNickname(typeof metadata?.nickname === 'string' ? metadata.nickname : '');
       setName(typeof displayName === 'string' ? displayName.trim() : '');
       setSignedIn(!!session?.user);
+      setUserId(session?.user.id ?? null);
       setEmail(session?.user.email ?? null); setReady(true);
     });
     return () => subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    let active = true;
+    setAdminUserId(null);
+    if (userId) {
+      // MFA_REQUIRED is returned only after the server confirms the admin allowlist.
+      // This reveals navigation only; all report APIs still require aal2.
+      void Promise.resolve(browserAuth().rpc('moderation_access')).then(({ data, error }) => {
+        if (active && (data === true || error?.message === 'MFA_REQUIRED')) setAdminUserId(userId);
+      }).catch(() => { /* Fail closed: no administrator link on request failure. */ });
+    }
+    return () => { active = false; };
+  }, [userId]);
   if (!ready) return <span className="text-sm text-muted">確認帳號中…</span>;
   return <div className="flex flex-wrap items-center gap-3 text-sm">
     {signedIn ? <details ref={menu} className="relative" onKeyDown={event => {
@@ -46,6 +61,7 @@ export function AccountMenu() {
         </span><span aria-hidden="true" className="text-xs">▾</span>
       </summary>
       <div className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[85vw] rounded-lg border border-border bg-paper p-4 shadow-lift">
+      {userId && adminUserId === userId && <Link href="/admin/reports" className="mb-2 flex min-h-11 items-center font-semibold text-forest underline" onClick={() => { if (menu.current) menu.current.open = false; }}>檢舉管理</Link>}
       <Link href="/contact" className="mb-3 flex min-h-11 items-center text-forest underline">聯絡我們</Link>
       <p className="mb-1 text-xs text-light">目前登入帳號</p><p className="mb-4 break-all text-sm text-ink">{email}</p>
       <div className="mb-4 border-b border-border pb-4">

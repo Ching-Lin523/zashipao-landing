@@ -1,5 +1,6 @@
 export function bookingError(message: string) {
   const errors: Record<string, string> = {
+    ACCOUNT_RESTRICTED: '你的帳號目前受限，請到帳號狀態頁查看原因或聯絡客服。',
     TASK_OUTSIDE_PERIOD: '場次不能早於待辦開始日，請選擇開始日當天或之後的場次。',
     AUTH_REQUIRED: '請先登入後再預約。', SESSION_NOT_FOUND: '找不到這場活動。',
     SESSION_CLOSED: '這場已結束或停止開放，請選其他場次。',

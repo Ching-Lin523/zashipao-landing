@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { WebhookReceiver } from 'livekit-server-sdk';
+import { WebhookReceiver, RoomServiceClient } from 'livekit-server-sdk';
 import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
@@ -36,6 +36,15 @@ export async function POST(request: NextRequest) {
       p_user_id: userId, p_room_sid: event.room.sid, p_participant_sid: event.participant.sid,
       p_occurred_at: new Date(seconds * 1000).toISOString(),
     });
+    if (!error && event.event === 'participant_joined') {
+      const restriction = await db.rpc('account_restriction', { p_user: userId });
+      if (restriction.error) return reply(503);
+      if (restriction.data) {
+        const mediaUrl = process.env.LIVEKIT_URL;
+        if (!mediaUrl) return reply(503);
+        await new RoomServiceClient(mediaUrl.replace(/^wss:/, 'https:'), key, secret).removeParticipant(event.room.name, userId);
+      }
+    }
     // A failed transaction must remain retryable. Do not log identities or payloads.
     return reply(error ? 503 : 204);
   } catch { return reply(503); }

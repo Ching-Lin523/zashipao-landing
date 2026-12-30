@@ -90,7 +90,7 @@ export function LiveSessionRoom({ sessionId }: { sessionId: string }) {
         guidance={<RoomGuidance quickTest={timing?.quickTest} kind={room.room_kind ?? 'quiet'} phase={phase} hostName={room.host_name} hostFallback={!!room.host_fallback_reason} />}
         schedule={formatSessionRange(room.starts_at, room.ends_at, timeZone)}
         timer={`${Math.floor(phaseRemaining / 60)}:${String(phaseRemaining % 60).padStart(2,'0')}`}
-        video={<><SessionVideo key={sessionId} sessionId={sessionId} hostId={room.host_id} phase={phase} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
+        video={<><SessionVideo key={sessionId} sessionId={sessionId} hostId={room.host_id} kind={room.room_kind} phase={phase} saving={busy !== null} /><RoomPresence sessionId={sessionId} hideList /></>}
       >
         <TaskCompletionNotice />
         <RoomTaskProgress completed={room.tasks.filter(task => task.completed).length} total={room.tasks.length} />
